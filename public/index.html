@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HP Washing Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday game tool, clear and exact
+   IDEA the in-game stat window and HP/MP gauges
+   PICTURE a big segmented HP gauge (natural, job advances, quests, washes) against the goal, plus an MP chart where your MP meets the MP needed
+   COLOUR white ground, ink, HP red, MP blue, maple orange accent
+   TYPE Nunito display + Nunito Sans text
+   LAYOUT inputs panel left, live result right; stacks title, result, inputs on phones */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#12151c);--ink:light-dark(#18202e,#e8ecf3);--mute:light-dark(#5b6576,#9aa4b5);--line:light-dark(#dde2ea,#2a3140);--panel:light-dark(#f3f6fa,#1a1f29);--hp:#e0313f;--hp2:light-dark(#f7a1a8,#8f2a33);--mp:#2a6fe0;--mp2:light-dark(#b9d0f7,#243e6b);--or:#f08a24;--ok:light-dark(#17803d,#4ccb7a);--bad:light-dark(#c4202e,#ff6b74)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Nunito,system-ui,sans-serif;line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 24px;margin-bottom:20px}
+.top h1{font-size:clamp(32px,4.4vw,48px);font-weight:900}
+.top h1 span{color:var(--hp)}
+.top p{margin:6px 0 0;color:var(--mute);max-width:70ch}
+[hidden]{display:none!important}
+.tools{display:flex;gap:6px;flex-wrap:wrap}
+.ib{width:44px;height:44px;padding:0;display:inline-grid;place-items:center}
+.ib:disabled{opacity:.35;cursor:default}
+.ib:disabled:hover{border-color:var(--line)}
+.howto{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 28px;border:1px solid var(--line);border-left:4px solid var(--or);border-radius:12px;padding:12px 18px;margin:0 0 20px;font-size:15px}
+.howto h3{font-size:16px;margin:2px 0 4px}
+.howto ul,.howto ol{margin:0;padding-left:1.2em}
+.howto li{margin:3px 0}
+@media(max-width:700px){.howto{grid-template-columns:minmax(0,1fr)}}
+.expbox{margin:-8px 0 20px;max-width:560px}
+.expbox .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.grid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.panel h3{font-size:17px;margin:14px 0 8px}.panel h3:first-child{margin-top:0}
+.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+label{display:block;font-size:13px;font-weight:700;color:var(--mute)}
+input:disabled{opacity:.5}
+input,select{display:block;width:100%;margin-top:3px;font:16px "Nunito Sans",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:9px 10px;min-height:44px}
+input:focus,select:focus,button:focus{outline:3px solid color-mix(in srgb,var(--or) 60%,transparent);outline-offset:1px}
+.full{grid-column:1/-1}
+.chk{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;color:var(--ink);min-height:36px}
+.chk input{width:20px;height:20px;min-height:0;margin:0;flex:none;accent-color:var(--or)}
+.qs{display:grid;grid-template-columns:repeat(auto-fill,minmax(7.6em,1fr));gap:2px 8px}.qs .chk{white-space:nowrap}
+.qs .chk{font-size:14px}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+details.sec{border-top:1px solid var(--line);margin-top:14px}
+details.sec>summary{display:block;list-style:none;cursor:pointer}
+summary::-webkit-details-marker{display:none}
+details.sec>summary h3::before{content:"▸";display:inline-block;width:1em;color:var(--mute);transition:transform .15s}
+details.sec[open]>summary h3::before{transform:rotate(90deg)}
+.sh{display:flex;align-items:center;gap:8px}
+.sh>.sum{margin-left:auto;font:600 13px "Nunito Sans",sans-serif;color:var(--mute);letter-spacing:0;white-space:nowrap}
+.sh>.tipb{margin-left:auto}
+.sh>.sum~.tipb{margin-left:0}
+.tipb{position:relative;display:inline-flex}
+.tip{flex:none;white-space:nowrap;min-height:28px;padding:2px 10px;border-radius:999px;background:var(--or);color:#fff;border:0;font:800 13px Nunito,sans-serif}
+.tip:hover{border:0;filter:brightness(1.08)}
+.pop{position:absolute;right:0;top:34px;width:min(310px,80vw);z-index:20;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.18);font:400 14px/1.45 "Nunito Sans",sans-serif;letter-spacing:0;cursor:auto}
+.pop ul{margin:0;padding-left:1.1em}.pop li{margin:5px 0}
+details.sec2{border-top:1px solid var(--line);margin-top:10px}
+details.sec2>summary{cursor:pointer;font:800 19px Nunito,sans-serif;padding:12px 0}
+.gi{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:4px 6px;padding:8px 0;border-top:1px solid var(--line)}
+.gi .r{grid-column:1/-1;display:grid;grid-template-columns:4.2em 4.2em minmax(0,1fr);gap:6px}
+.gi input,.gi select{margin:0;padding:8px}
+.gi .x{padding:0;font-size:20px;line-height:1}
+.gi .r label{font-size:12px}
+button{font:700 15px Nunito,sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:9px;padding:10px 14px;min-height:44px;cursor:pointer}
+button:hover{border-color:var(--or)}
+</style>
+<section class="band"><div class="wrap">
+<div class="top"><div><h1>HP Washing Planner <span>· MapleRoyals</span></h1>
+<p>Welcome! A planner based on the original HP Washing Calculator by Shiyui, brought to you by the Whiskers guild.</p></div>
+<div class="tools" role="toolbar" aria-label="Setup tools">
+<button type="button" class="ib" id="undo" title="Undo" aria-label="Undo"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+<button type="button" class="ib" id="redo" title="Redo" aria-label="Redo"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
+<button type="button" class="ib" id="reset" title="Reset to example" aria-label="Reset to example"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+<button type="button" class="ib" id="expBtn" title="Export setup as JSON" aria-label="Export setup as JSON"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></button>
+<button type="button" class="ib" id="impBtn" title="Import a JSON setup" aria-label="Import a JSON setup"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 21h14"/></svg></button>
+<input type="file" id="impFile" accept=".json,application/json" hidden>
+</div></div>
+<div class="expbox panel" id="expBox" hidden>
+<div class="f">
+<label>Character name<input id="charName" type="text" maxlength="24" placeholder="e.g. Somber405"></label>
+<div><div class="hint" style="margin:0">File name</div><div class="n" id="fnPrev" style="font-weight:700;margin-top:12px"></div></div>
+</div>
+<div class="row"><button type="button" id="dlBtn">Download</button><button type="button" id="cpBtn">Copy JSON</button><button type="button" id="xBtn">Close</button></div>
+<p class="hint" id="expMsg">The name is remembered for next time. If the download is blocked (the claude.ai preview blocks them), use Copy JSON.</p>
+</div>
+<div class="howto">
+<div><h3>In short</h3><ul>
+<li>HP washing turns extra MP into HP.</li>
+<li>Every 10 INT you level with gives you extra MP each level, building spare MP.</li>
+<li>APRs move points out of MP and into HP (−MP +HP), as long as you stay above your minimum MP. Thieves get more HP by putting fresh AP straight into HP.</li></ul></div>
+<div><h3>Step by step</h3><ol>
+<li>Pick your class, then set an HP goal and the level you want it by.</li>
+<li>Fill in your current stats, INT gear and quests left.</li>
+<li>You get how many APRs it takes, how much INT or MP washing you need, and tips for cheaper setups.</li></ol></div>
+</div>
+<div class="grid">
+<form class="panel" id="form" autocomplete="off">
+<h3>Character</h3>
+<div class="f">
+<label class="full">Class<select id="cls"></select></label>
+<label>HP goal<input id="goal" type="number" min="1" inputmode="numeric"></label>
+<label>By level<input id="tgt" type="number" min="1" max="200" inputmode="numeric"></label>
+<p class="hint full" style="margin:-4px 0 2px">For example 20,000 HP by level 180. The goal includes HP from your gear.</p>
+<label>Current level<input id="cur" type="number" min="1" max="200" inputmode="numeric"></label>
+<label>HP from HP gear<input id="eqhp" type="number" min="0" inputmode="numeric"></label>
+<label>HP now (gear off)<input id="hp" type="number" min="1" inputmode="numeric"></label>
+<label>MP now (gear off)<input id="mp" type="number" min="1" inputmode="numeric"></label>
+</div>
+<h3 class="sh">INT and MP<span class="tipb" data-sec="int"></span></h3>
+<div class="f">
+<label>Base INT now<input id="int" type="number" min="4" inputmode="numeric"></label>
+<label>Raise base INT to<input id="tint" type="number" min="4" inputmode="numeric"></label>
+<label>Wear INT gear until level<input id="gstop" type="number" min="1" max="200" inputmode="numeric"></label>
+<label>Reset base INT to 4 at level<input id="ireset" type="number" min="0" max="201" inputmode="numeric" placeholder="never"></label>
+<label>Maple Warrior<select id="mw"><option value="1">None</option><option value="1.05">MW 10 (+5%)</option><option value="1.1">MW 20 (+10%)</option></select></label>
+<label>MW from level<input id="mwlv" type="number" min="1" max="200" inputmode="numeric"></label>
+<label>MP washing<select id="mwm"><option value="auto">Auto (cheapest)</option><option value="from">From a set level</option><option value="off">Off</option></select></label>
+<label>MP wash from level<input id="mws" type="number" min="1" max="200" inputmode="numeric"></label>
+</div>
+<p class="hint">Raising INT puts all level-up AP into INT (+5 a level, +5 more at 3rd and 4th job) until the target. MP washing puts all 5 AP into MP each level, then resets them out.</p>
+<details class="sec" id="dGear"><summary><h3 class="sh">INT gear by level<span class="sum" id="gearSum"></span><span class="tipb" data-sec="gear"></span></h3></summary>
+<p class="hint" style="margin:0 0 6px">Per level, the best item you can equip in each slot counts (up to 4 rings; an overall counts against top + bottom). Example items from the sheet's Int Gear tab, replace with yours.</p>
+<div id="gear"></div>
+<button type="button" id="addg" style="width:100%;margin-top:6px">+ Add INT item</button>
+</details>
+<details class="sec" id="dQuest"><summary><h3 class="sh">Job advances and quests<span class="sum" id="questSum"></span><span class="tipb" data-sec="quest"></span></h3></summary>
+<div class="f">
+<label>3rd job at level<input id="j3" type="number" min="1" max="200" inputmode="numeric"></label>
+<label>4th job at level<input id="j4" type="number" min="1" max="200" inputmode="numeric"></label>
+<label class="chk full"><input id="water" type="checkbox"> <span id="waterL">Water from the Spring of Youth (lv 70)</span></label>
+</div>
+<p class="hint" style="margin:4px 0 2px">An Adventurer's Assignment, quests not done yet:</p>
+<div class="qs" id="qs"></div>
+<div class="f" style="margin-top:8px">
+<label class="full">HP you expect from Elixir of Life (lv 120+)<input id="elix" type="number" min="0" inputmode="numeric"></label>
+</div>
+<p class="hint" id="elixHint"></p>
+</details>
+<div id="thiefBox" hidden><h3>Thief level-up AP</h3>
+<label>Level-up AP put straight into HP (22 HP each)<input id="tap" type="number" min="0" inputmode="numeric"></label></div>
+<h3>Cost</h3>
+<label>APR price (millions of mesos)<input id="price" type="number" min="0" step="0.5" inputmode="decimal"></label>
+<p class="hint">Edit to the current market price.</p>
+</form>
+<div class="res" id="res"></div>
+</div></div></section>
+
+<style>
+.res{display:grid;gap:18px}
+.verdict{border-radius:14px;padding:16px 18px;color:#fff;background:var(--hp)}
+.verdict.ok{background:#17803d}
+.verdict h2{font-size:clamp(26px,3.4vw,38px);font-weight:900}
+.verdict p{margin:6px 0 0;font-size:16px}
+.gauge{border:1px solid var(--line);border-radius:14px;padding:16px}
+.gtop{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;align-items:baseline}
+.big{font:900 clamp(36px,5.5vw,60px)/1 Nunito,sans-serif;letter-spacing:-.02em}
+.bar{position:relative;display:flex;height:34px;border-radius:9px;overflow:hidden;background:var(--panel);border:1px solid var(--line);margin:14px 0 8px}
+.bar i{display:block;height:100%;transition:width .4s ease}
+.bar b{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--ink)}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px}
+.leg>span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;background:var(--c);vertical-align:-1px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:10px}
+.st{background:var(--panel);border-radius:12px;padding:12px 14px}
+.st div{font-size:13px;color:var(--mute);font-weight:700}
+.st strong{display:block;font:800 26px/1.15 Nunito,sans-serif}
+.st small{color:var(--mute);font-size:13px}
+.fig{position:relative;height:300px;border:1px solid var(--line);border-radius:14px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px "Nunito Sans",sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.steps{margin:0;padding-left:1.3em}.steps li{margin:6px 0}
+.warn{color:var(--bad);font-weight:700}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;align-items:start}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.tips li::marker{color:var(--or)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:14px;white-space:nowrap}
+table.sw{max-width:720px}
+</style>
+
+<section class="band" style="padding-top:0"><div class="wrap" id="more"></div></section>
+
+<style>
+.src{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px}
+@media(max-width:760px){.src{grid-template-columns:minmax(0,1fr)}}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:700;color:var(--mute)}
+tr.me td{background:color-mix(in srgb,var(--or) 16%,transparent);font-weight:700}
+.src h2{font-size:24px;margin-bottom:10px}
+.src p,.src li{font-size:15px}
+a{color:var(--mp)}
+</style>
+<section class="band" style="background:var(--panel)"><div class="wrap src">
+<div><h2>Per-class washing numbers</h2>
+<div class="scroll"><table><thead><tr><th>Class</th><th>HP per APR</th><th>MP per APR</th><th>Min MP</th><th>MP-wash deficit</th></tr></thead><tbody id="ctab"></tbody></table></div>
+<p class="hint">Each −MP +HP APR moves one point from MP to HP. MP-wash gain per fresh AP is ⌊base INT ÷ 10⌋ minus the deficit.</p></div>
+<div><h2>Where the numbers come from</h2>
+<ul>
+<li>Every table (natural HP and MP per level, minimum MP, HP per APR, MP lost per APR, job-advance HP, quest HP, Elixir threshold) is copied from the <a href="https://royals.ms/forum/threads/hp-washing-calculator.111127/">HP Washing Calculator</a> sheet, the version fixed in 2025.</li>
+<li>MP from INT each level is ⌊(base INT × MW + gear INT) ÷ 10⌋, the same formula the sheet uses. Gear INT per level is the best item per slot you can equip at that level, plus your top 4 rings, as in the sheet's Int Gear tab.</li>
+<li>Mechanics (shared HP/MP pool, minimum MP blocking −MP, adding to HP from level 30, thieves gaining more HP from fresh AP) follow <a href="https://royals.ms/forum/threads/hp-washing-for-dummies.224894/">HP Washing for Dummies</a>.</li>
+<li>MP washing follows the sheet: each washed level is 5 APRs and gives 5 × (⌊base INT ÷ 10⌋ − deficit) MP. Base INT rises 5 a level while you raise it, +5 at 3rd and 4th job, using the sheet's beginner-level table below level 7. Auto picks the latest start level that still covers the MP you need.</li><li>Not modelled: the Improved MaxHP/MaxMP skill-reset trick.</li>
+</ul></div>
+</div></section>
+
+<script>
+{
+const D={"HP":{"Night Lord":[50,64,78,92,106,120,134,148,162,176,198,220,242,264,286,308,330,352,374,396,418,440,462,484,506,528,550,572,594,616,638,660,682,704,726,748,770,792,814,836,858,880,902,924,946,968,990,1012,1034,1056,1078,1100,1122,1144,1166,1188,1210,1232,1254,1276,1298,1320,1342,1364,1386,1408,1430,1452,1474,1496,1518,1540,1562,1584,1606,1628,1650,1672,1694,1716,1738,1760,1782,1804,1826,1848,1870,1892,1914,1936,1958,1980,2002,2024,2046,2068,2090,2112,2134,2156,2178,2200,2222,2244,2266,2288,2310,2332,2354,2376,2398,2420,2442,2464,2486,2508,2530,2552,2574,2596,2618,2640,2662,2684,2706,2728,2750,2772,2794,2816,2838,2860,2882,2904,2926,2948,2970,2992,3014,3036,3058,3080,3102,3124,3146,3168,3190,3212,3234,3256,3278,3300,3322,3344,3366,3388,3410,3432,3454,3476,3498,3520,3542,3564,3586,3608,3630,3652,3674,3696,3718,3740,3762,3784,3806,3828,3850,3872,3894,3916,3938,3960,3982,4004,4026,4048,4070,4092,4114,4136,4158,4180,4202,4224,4246,4268,4290,4312,4334,4356],"Shadower":[50,64,78,92,106,120,134,148,162,176,198,220,242,264,286,308,330,352,374,396,418,440,462,484,506,528,550,572,594,616,638,660,682,704,726,748,770,792,814,836,858,880,902,924,946,968,990,1012,1034,1056,1078,1100,1122,1144,1166,1188,1210,1232,1254,1276,1298,1320,1342,1364,1386,1408,1430,1452,1474,1496,1518,1540,1562,1584,1606,1628,1650,1672,1694,1716,1738,1760,1782,1804,1826,1848,1870,1892,1914,1936,1958,1980,2002,2024,2046,2068,2090,2112,2134,2156,2178,2200,2222,2244,2266,2288,2310,2332,2354,2376,2398,2420,2442,2464,2486,2508,2530,2552,2574,2596,2618,2640,2662,2684,2706,2728,2750,2772,2794,2816,2838,2860,2882,2904,2926,2948,2970,2992,3014,3036,3058,3080,3102,3124,3146,3168,3190,3212,3234,3256,3278,3300,3322,3344,3366,3388,3410,3432,3454,3476,3498,3520,3542,3564,3586,3608,3630,3652,3674,3696,3718,3740,3762,3784,3806,3828,3850,3872,3894,3916,3938,3960,3982,4004,4026,4048,4070,4092,4114,4136,4158,4180,4202,4224,4246,4268,4290,4312,4334,4356],"Bowmaster":[50,64,78,92,106,120,134,148,162,176,198,220,242,264,286,308,330,352,374,396,418,440,462,484,506,528,550,572,594,616,638,660,682,704,726,748,770,792,814,836,858,880,902,924,946,968,990,1012,1034,1056,1078,1100,1122,1144,1166,1188,1210,1232,1254,1276,1298,1320,1342,1364,1386,1408,1430,1452,1474,1496,1518,1540,1562,1584,1606,1628,1650,1672,1694,1716,1738,1760,1782,1804,1826,1848,1870,1892,1914,1936,1958,1980,2002,2024,2046,2068,2090,2112,2134,2156,2178,2200,2222,2244,2266,2288,2310,2332,2354,2376,2398,2420,2442,2464,2486,2508,2530,2552,2574,2596,2618,2640,2662,2684,2706,2728,2750,2772,2794,2816,2838,2860,2882,2904,2926,2948,2970,2992,3014,3036,3058,3080,3102,3124,3146,3168,3190,3212,3234,3256,3278,3300,3322,3344,3366,3388,3410,3432,3454,3476,3498,3520,3542,3564,3586,3608,3630,3652,3674,3696,3718,3740,3762,3784,3806,3828,3850,3872,3894,3916,3938,3960,3982,4004,4026,4048,4070,4092,4114,4136,4158,4180,4202,4224,4246,4268,4290,4312,4334,4356],"Marksman":[50,64,78,92,106,120,134,148,162,176,198,220,242,264,286,308,330,352,374,396,418,440,462,484,506,528,550,572,594,616,638,660,682,704,726,748,770,792,814,836,858,880,902,924,946,968,990,1012,1034,1056,1078,1100,1122,1144,1166,1188,1210,1232,1254,1276,1298,1320,1342,1364,1386,1408,1430,1452,1474,1496,1518,1540,1562,1584,1606,1628,1650,1672,1694,1716,1738,1760,1782,1804,1826,1848,1870,1892,1914,1936,1958,1980,2002,2024,2046,2068,2090,2112,2134,2156,2178,2200,2222,2244,2266,2288,2310,2332,2354,2376,2398,2420,2442,2464,2486,2508,2530,2552,2574,2596,2618,2640,2662,2684,2706,2728,2750,2772,2794,2816,2838,2860,2882,2904,2926,2948,2970,2992,3014,3036,3058,3080,3102,3124,3146,3168,3190,3212,3234,3256,3278,3300,3322,3344,3366,3388,3410,3432,3454,3476,3498,3520,3542,3564,3586,3608,3630,3652,3674,3696,3718,3740,3762,3784,3806,3828,3850,3872,3894,3916,3938,3960,3982,4004,4026,4048,4070,4092,4114,4136,4158,4180,4202,4224,4246,4268,4290,4312,4334,4356],"Corsair":[50,64,78,92,106,120,134,148,162,176,201,226,251,276,301,326,351,376,401,426,451,476,501,526,551,576,601,626,651,676,701,726,751,776,801,826,851,876,901,926,951,976,1001,1026,1051,1076,1101,1126,1151,1176,1201,1226,1251,1276,1301,1326,1351,1376,1401,1426,1451,1476,1501,1526,1551,1576,1601,1626,1651,1676,1701,1726,1751,1776,1801,1826,1851,1876,1901,1926,1951,1976,2001,2026,2051,2076,2101,2126,2151,2176,2201,2226,2251,2276,2301,2326,2351,2376,2401,2426,2451,2476,2501,2526,2551,2576,2601,2626,2651,2676,2701,2726,2751,2776,2801,2826,2851,2876,2901,2926,2951,2976,3001,3026,3051,3076,3101,3126,3151,3176,3201,3226,3251,3276,3301,3326,3351,3376,3401,3426,3451,3476,3501,3526,3551,3576,3601,3626,3651,3676,3701,3726,3751,3776,3801,3826,3851,3876,3901,3926,3951,3976,4001,4026,4051,4076,4101,4126,4151,4176,4201,4226,4251,4276,4301,4326,4351,4376,4401,4426,4451,4476,4501,4526,4551,4576,4601,4626,4651,4676,4701,4726,4751,4776,4801,4826,4851,4876,4901,4926],"Buccaneer":[50,64,78,92,106,120,134,148,162,176,201,226,251,276,301,326,351,376,401,426,451,476,501,526,551,576,601,626,651,676,701,726,751,806,861,916,971,1026,1081,1136,1191,1246,1301,1356,1411,1466,1521,1576,1631,1686,1741,1796,1851,1906,1961,2016,2071,2126,2181,2236,2291,2346,2401,2456,2511,2566,2621,2676,2731,2786,2841,2896,2951,3006,3061,3116,3171,3226,3281,3336,3391,3446,3501,3556,3611,3666,3721,3776,3831,3886,3941,3996,4051,4106,4161,4216,4271,4326,4381,4436,4491,4546,4601,4656,4711,4766,4821,4876,4931,4986,5041,5096,5151,5206,5261,5316,5371,5426,5481,5536,5591,5646,5701,5756,5811,5866,5921,5976,6031,6086,6141,6196,6251,6306,6361,6416,6471,6526,6581,6636,6691,6746,6801,6856,6911,6966,7021,7076,7131,7186,7241,7296,7351,7406,7461,7516,7571,7626,7681,7736,7791,7846,7901,7956,8011,8066,8121,8176,8231,8286,8341,8396,8451,8506,8561,8616,8671,8726,8781,8836,8891,8946,9001,9056,9111,9166,9221,9276,9331,9386,9441,9496,9551,9606,9661,9716,9771,9826,9881,9936],"Hero":[50,64,78,92,106,120,134,148,162,176,202,228,254,280,346,412,478,544,610,676,742,808,874,940,1006,1072,1138,1204,1270,1336,1402,1468,1534,1600,1666,1732,1798,1864,1930,1996,2062,2128,2194,2260,2326,2392,2458,2524,2590,2656,2722,2788,2854,2920,2986,3052,3118,3184,3250,3316,3382,3448,3514,3580,3646,3712,3778,3844,3910,3976,4042,4108,4174,4240,4306,4372,4438,4504,4570,4636,4702,4768,4834,4900,4966,5032,5098,5164,5230,5296,5362,5428,5494,5560,5626,5692,5758,5824,5890,5956,6022,6088,6154,6220,6286,6352,6418,6484,6550,6616,6682,6748,6814,6880,6946,7012,7078,7144,7210,7276,7342,7408,7474,7540,7606,7672,7738,7804,7870,7936,8002,8068,8134,8200,8266,8332,8398,8464,8530,8596,8662,8728,8794,8860,8926,8992,9058,9124,9190,9256,9322,9388,9454,9520,9586,9652,9718,9784,9850,9916,9982,10048,10114,10180,10246,10312,10378,10444,10510,10576,10642,10708,10774,10840,10906,10972,11038,11104,11170,11236,11302,11368,11434,11500,11566,11632,11698,11764,11830,11896,11962,12028,12094,12160,12226,12292,12358,12424,12490,12556],"Dark Knight":[50,64,78,92,106,120,134,148,162,176,202,228,254,280,346,412,478,544,610,676,742,808,874,940,1006,1072,1138,1204,1270,1336,1402,1468,1534,1600,1666,1732,1798,1864,1930,1996,2062,2128,2194,2260,2326,2392,2458,2524,2590,2656,2722,2788,2854,2920,2986,3052,3118,3184,3250,3316,3382,3448,3514,3580,3646,3712,3778,3844,3910,3976,4042,4108,4174,4240,4306,4372,4438,4504,4570,4636,4702,4768,4834,4900,4966,5032,5098,5164,5230,5296,5362,5428,5494,5560,5626,5692,5758,5824,5890,5956,6022,6088,6154,6220,6286,6352,6418,6484,6550,6616,6682,6748,6814,6880,6946,7012,7078,7144,7210,7276,7342,7408,7474,7540,7606,7672,7738,7804,7870,7936,8002,8068,8134,8200,8266,8332,8398,8464,8530,8596,8662,8728,8794,8860,8926,8992,9058,9124,9190,9256,9322,9388,9454,9520,9586,9652,9718,9784,9850,9916,9982,10048,10114,10180,10246,10312,10378,10444,10510,10576,10642,10708,10774,10840,10906,10972,11038,11104,11170,11236,11302,11368,11434,11500,11566,11632,11698,11764,11830,11896,11962,12028,12094,12160,12226,12292,12358,12424,12490,12556],"Paladin":[50,64,78,92,106,120,134,148,162,176,202,228,254,280,346,412,478,544,610,676,742,808,874,940,1006,1072,1138,1204,1270,1336,1402,1468,1534,1600,1666,1732,1798,1864,1930,1996,2062,2128,2194,2260,2326,2392,2458,2524,2590,2656,2722,2788,2854,2920,2986,3052,3118,3184,3250,3316,3382,3448,3514,3580,3646,3712,3778,3844,3910,3976,4042,4108,4174,4240,4306,4372,4438,4504,4570,4636,4702,4768,4834,4900,4966,5032,5098,5164,5230,5296,5362,5428,5494,5560,5626,5692,5758,5824,5890,5956,6022,6088,6154,6220,6286,6352,6418,6484,6550,6616,6682,6748,6814,6880,6946,7012,7078,7144,7210,7276,7342,7408,7474,7540,7606,7672,7738,7804,7870,7936,8002,8068,8134,8200,8266,8332,8398,8464,8530,8596,8662,8728,8794,8860,8926,8992,9058,9124,9190,9256,9322,9388,9454,9520,9586,9652,9718,9784,9850,9916,9982,10048,10114,10180,10246,10312,10378,10444,10510,10576,10642,10708,10774,10840,10906,10972,11038,11104,11170,11236,11302,11368,11434,11500,11566,11632,11698,11764,11830,11896,11962,12028,12094,12160,12226,12292,12358,12424,12490,12556],"Magician":[50,64,78,92,106,120,134,148,160,172,184,196,208,220,232,244,256,268,280,292,304,316,328,340,352,364,376,388,400,412,424,436,448,460,472,484,496,508,520,532,544,556,568,580,592,604,616,628,640,652,664,676,688,700,712,724,736,748,760,772,784,796,808,820,832,844,856,868,880,892,904,916,928,940,952,964,976,988,1000,1012,1024,1036,1048,1060,1072,1084,1096,1108,1120,1132,1144,1156,1168,1180,1192,1204,1216,1228,1240,1252,1264,1276,1288,1300,1312,1324,1336,1348,1360,1372,1384,1396,1408,1420,1432,1444,1456,1468,1480,1492,1504,1516,1528,1540,1552,1564,1576,1588,1600,1612,1624,1636,1648,1660,1672,1684,1696,1708,1720,1732,1744,1756,1768,1780,1792,1804,1816,1828,1840,1852,1864,1876,1888,1900,1912,1924,1936,1948,1960,1972,1984,1996,2008,2020,2032,2044,2056,2068,2080,2092,2104,2116,2128,2140,2152,2164,2176,2188,2200,2212,2224,2236,2248,2260,2272,2284,2296,2308,2320,2332,2344,2356,2368,2380,2392,2404,2416,2428,2440,2452],"Beginner":[50,64,78,92,106,120,134,148,162,176,190,204,218,232,246,260,274,288,302,316,330,344,358,372,386,400,414,428,442,456,470,484,498,512,526,540,554,568,582,596,610,624,638,652,666,680,694,708,722,736,750,764,778,792,806,820,834,848,862,876,890,904,918,932,946,960,974,988,1002,1016,1030,1044,1058,1072,1086,1100,1114,1128,1142,1156,1170,1184,1198,1212,1226,1240,1254,1268,1282,1296,1310,1324,1338,1352,1366,1380,1394,1408,1422,1436,1450,1464,1478,1492,1506,1520,1534,1548,1562,1576,1590,1604,1618,1632,1646,1660,1674,1688,1702,1716,1730,1744,1758,1772,1786,1800,1814,1828,1842,1856,1870,1884,1898,1912,1926,1940,1954,1968,1982,1996,2010,2024,2038,2052,2066,2080,2094,2108,2122,2136,2150,2164,2178,2192,2206,2220,2234,2248,2262,2276,2290,2304,2318,2332,2346,2360,2374,2388,2402,2416,2430,2444,2458,2472,2486,2500,2514,2528,2542,2556,2570,2584,2598,2612,2626,2640,2654,2668,2682,2696,2710,2724,2738,2752,2766,2780,2794,2808,2822,2836]},"MP":{"Night Lord":[5,16,27,38,49,60,71,82,93,104,119,134,149,164,179,194,209,224,239,254,269,284,299,314,329,344,359,374,389,404,419,434,449,464,479,494,509,524,539,554,569,584,599,614,629,644,659,674,689,704,719,734,749,764,779,794,809,824,839,854,869,884,899,914,929,944,959,974,989,1004,1019,1034,1049,1064,1079,1094,1109,1124,1139,1154,1169,1184,1199,1214,1229,1244,1259,1274,1289,1304,1319,1334,1349,1364,1379,1394,1409,1424,1439,1454,1469,1484,1499,1514,1529,1544,1559,1574,1589,1604,1619,1634,1649,1664,1679,1694,1709,1724,1739,1754,1769,1784,1799,1814,1829,1844,1859,1874,1889,1904,1919,1934,1949,1964,1979,1994,2009,2024,2039,2054,2069,2084,2099,2114,2129,2144,2159,2174,2189,2204,2219,2234,2249,2264,2279,2294,2309,2324,2339,2354,2369,2384,2399,2414,2429,2444,2459,2474,2489,2504,2519,2534,2549,2564,2579,2594,2609,2624,2639,2654,2669,2684,2699,2714,2729,2744,2759,2774,2789,2804,2819,2834,2849,2864,2879,2894,2909,2924,2939,2954],"Shadower":[5,16,27,38,49,60,71,82,93,104,119,134,149,164,179,194,209,224,239,254,269,284,299,314,329,344,359,374,389,404,419,434,449,464,479,494,509,524,539,554,569,584,599,614,629,644,659,674,689,704,719,734,749,764,779,794,809,824,839,854,869,884,899,914,929,944,959,974,989,1004,1019,1034,1049,1064,1079,1094,1109,1124,1139,1154,1169,1184,1199,1214,1229,1244,1259,1274,1289,1304,1319,1334,1349,1364,1379,1394,1409,1424,1439,1454,1469,1484,1499,1514,1529,1544,1559,1574,1589,1604,1619,1634,1649,1664,1679,1694,1709,1724,1739,1754,1769,1784,1799,1814,1829,1844,1859,1874,1889,1904,1919,1934,1949,1964,1979,1994,2009,2024,2039,2054,2069,2084,2099,2114,2129,2144,2159,2174,2189,2204,2219,2234,2249,2264,2279,2294,2309,2324,2339,2354,2369,2384,2399,2414,2429,2444,2459,2474,2489,2504,2519,2534,2549,2564,2579,2594,2609,2624,2639,2654,2669,2684,2699,2714,2729,2744,2759,2774,2789,2804,2819,2834,2849,2864,2879,2894,2909,2924,2939,2954],"Bowmaster":[5,16,27,38,49,60,71,82,93,104,119,134,149,164,179,194,209,224,239,254,269,284,299,314,329,344,359,374,389,404,419,434,449,464,479,494,509,524,539,554,569,584,599,614,629,644,659,674,689,704,719,734,749,764,779,794,809,824,839,854,869,884,899,914,929,944,959,974,989,1004,1019,1034,1049,1064,1079,1094,1109,1124,1139,1154,1169,1184,1199,1214,1229,1244,1259,1274,1289,1304,1319,1334,1349,1364,1379,1394,1409,1424,1439,1454,1469,1484,1499,1514,1529,1544,1559,1574,1589,1604,1619,1634,1649,1664,1679,1694,1709,1724,1739,1754,1769,1784,1799,1814,1829,1844,1859,1874,1889,1904,1919,1934,1949,1964,1979,1994,2009,2024,2039,2054,2069,2084,2099,2114,2129,2144,2159,2174,2189,2204,2219,2234,2249,2264,2279,2294,2309,2324,2339,2354,2369,2384,2399,2414,2429,2444,2459,2474,2489,2504,2519,2534,2549,2564,2579,2594,2609,2624,2639,2654,2669,2684,2699,2714,2729,2744,2759,2774,2789,2804,2819,2834,2849,2864,2879,2894,2909,2924,2939,2954],"Marksman":[5,16,27,38,49,60,71,82,93,104,119,134,149,164,179,194,209,224,239,254,269,284,299,314,329,344,359,374,389,404,419,434,449,464,479,494,509,524,539,554,569,584,599,614,629,644,659,674,689,704,719,734,749,764,779,794,809,824,839,854,869,884,899,914,929,944,959,974,989,1004,1019,1034,1049,1064,1079,1094,1109,1124,1139,1154,1169,1184,1199,1214,1229,1244,1259,1274,1289,1304,1319,1334,1349,1364,1379,1394,1409,1424,1439,1454,1469,1484,1499,1514,1529,1544,1559,1574,1589,1604,1619,1634,1649,1664,1679,1694,1709,1724,1739,1754,1769,1784,1799,1814,1829,1844,1859,1874,1889,1904,1919,1934,1949,1964,1979,1994,2009,2024,2039,2054,2069,2084,2099,2114,2129,2144,2159,2174,2189,2204,2219,2234,2249,2264,2279,2294,2309,2324,2339,2354,2369,2384,2399,2414,2429,2444,2459,2474,2489,2504,2519,2534,2549,2564,2579,2594,2609,2624,2639,2654,2669,2684,2699,2714,2729,2744,2759,2774,2789,2804,2819,2834,2849,2864,2879,2894,2909,2924,2939,2954],"Corsair":[5,16,27,38,49,60,71,82,93,104,124,144,164,184,204,224,244,264,284,304,324,344,364,384,404,424,444,464,484,504,524,544,564,584,604,624,644,664,684,704,724,744,764,784,804,824,844,864,884,904,924,944,964,984,1004,1024,1044,1064,1084,1104,1124,1144,1164,1184,1204,1224,1244,1264,1284,1304,1324,1344,1364,1384,1404,1424,1444,1464,1484,1504,1524,1544,1564,1584,1604,1624,1644,1664,1684,1704,1724,1744,1764,1784,1804,1824,1844,1864,1884,1904,1924,1944,1964,1984,2004,2024,2044,2064,2084,2104,2124,2144,2164,2184,2204,2224,2244,2264,2284,2304,2324,2344,2364,2384,2404,2424,2444,2464,2484,2504,2524,2544,2564,2584,2604,2624,2644,2664,2684,2704,2724,2744,2764,2784,2804,2824,2844,2864,2884,2904,2924,2944,2964,2984,3004,3024,3044,3064,3084,3104,3124,3144,3164,3184,3204,3224,3244,3264,3284,3304,3324,3344,3364,3384,3404,3424,3444,3464,3484,3504,3524,3544,3564,3584,3604,3624,3644,3664,3684,3704,3724,3744,3764,3784,3804,3824,3844,3864,3884,3904],"Buccaneer":[5,16,27,38,49,60,71,82,93,104,124,144,164,184,204,224,244,264,284,304,324,344,364,384,404,424,444,464,484,504,524,544,564,584,604,624,644,664,684,704,724,744,764,784,804,824,844,864,884,904,924,944,964,984,1004,1024,1044,1064,1084,1104,1124,1144,1164,1184,1204,1224,1244,1264,1284,1304,1324,1344,1364,1384,1404,1424,1444,1464,1484,1504,1524,1544,1564,1584,1604,1624,1644,1664,1684,1704,1724,1744,1764,1784,1804,1824,1844,1864,1884,1904,1924,1944,1964,1984,2004,2024,2044,2064,2084,2104,2124,2144,2164,2184,2204,2224,2244,2264,2284,2304,2324,2344,2364,2384,2404,2424,2444,2464,2484,2504,2524,2544,2564,2584,2604,2624,2644,2664,2684,2704,2724,2744,2764,2784,2804,2824,2844,2864,2884,2904,2924,2944,2964,2984,3004,3024,3044,3064,3084,3104,3124,3144,3164,3184,3204,3224,3244,3264,3284,3304,3324,3344,3364,3384,3404,3424,3444,3464,3484,3504,3524,3544,3564,3584,3604,3624,3644,3664,3684,3704,3724,3744,3764,3784,3804,3824,3844,3864,3884,3904],"Hero":[5,16,27,38,49,60,71,82,93,104,109,114,119,124,129,134,139,144,149,154,159,164,169,174,179,184,189,194,199,204,209,214,219,224,229,234,239,244,249,254,259,264,269,274,279,284,289,294,299,304,309,314,319,324,329,334,339,344,349,354,359,364,369,374,379,384,389,394,399,404,409,414,419,424,429,434,439,444,449,454,459,464,469,474,479,484,489,494,499,504,509,514,519,524,529,534,539,544,549,554,559,564,569,574,579,584,589,594,599,604,609,614,619,624,629,634,639,644,649,654,659,664,669,674,679,684,689,694,699,704,709,714,719,724,729,734,739,744,749,754,759,764,769,774,779,784,789,794,799,804,809,814,819,824,829,834,839,844,849,854,859,864,869,874,879,884,889,894,899,904,909,914,919,924,929,934,939,944,949,954,959,964,969,974,979,984,989,994,999,1004,1009,1014,1019,1024,1029,1034,1039,1044,1049,1054],"Dark Knight":[5,16,27,38,49,60,71,82,93,104,109,114,119,124,129,134,139,144,149,154,159,164,169,174,179,184,189,194,199,204,209,214,219,224,229,234,239,244,249,254,259,264,269,274,279,284,289,294,299,304,309,314,319,324,329,334,339,344,349,354,359,364,369,374,379,384,389,394,399,404,409,414,419,424,429,434,439,444,449,454,459,464,469,474,479,484,489,494,499,504,509,514,519,524,529,534,539,544,549,554,559,564,569,574,579,584,589,594,599,604,609,614,619,624,629,634,639,644,649,654,659,664,669,674,679,684,689,694,699,704,709,714,719,724,729,734,739,744,749,754,759,764,769,774,779,784,789,794,799,804,809,814,819,824,829,834,839,844,849,854,859,864,869,874,879,884,889,894,899,904,909,914,919,924,929,934,939,944,949,954,959,964,969,974,979,984,989,994,999,1004,1009,1014,1019,1024,1029,1034,1039,1044,1049,1054],"Paladin":[5,16,27,38,49,60,71,82,93,104,109,114,119,124,129,134,139,144,149,154,159,164,169,174,179,184,189,194,199,204,209,214,219,224,229,234,239,244,249,254,259,264,269,274,279,284,289,294,299,304,309,314,319,324,329,334,339,344,349,354,359,364,369,374,379,384,389,394,399,404,409,414,419,424,429,434,439,444,449,454,459,464,469,474,479,484,489,494,499,504,509,514,519,524,529,534,539,544,549,554,559,564,569,574,579,584,589,594,599,604,609,614,619,624,629,634,639,644,649,654,659,664,669,674,679,684,689,694,699,704,709,714,719,724,729,734,739,744,749,754,759,764,769,774,779,784,789,794,799,804,809,814,819,824,829,834,839,844,849,854,859,864,869,874,879,884,889,894,899,904,909,914,919,924,929,934,939,944,949,954,959,964,969,974,979,984,989,994,999,1004,1009,1014,1019,1024,1029,1034,1039,1044,1049,1054],"Magician":[5,16,27,38,49,60,71,82,105,128,151,174,197,220,263,306,349,392,435,478,521,564,607,650,693,736,779,822,865,908,951,994,1037,1080,1123,1166,1209,1252,1295,1338,1381,1424,1467,1510,1553,1596,1639,1682,1725,1768,1811,1854,1897,1940,1983,2026,2069,2112,2155,2198,2241,2284,2327,2370,2413,2456,2499,2542,2585,2628,2671,2714,2757,2800,2843,2886,2929,2972,3015,3058,3101,3144,3187,3230,3273,3316,3359,3402,3445,3488,3531,3574,3617,3660,3703,3746,3789,3832,3875,3918,3961,4004,4047,4090,4133,4176,4219,4262,4305,4348,4391,4434,4477,4520,4563,4606,4649,4692,4735,4778,4821,4864,4907,4950,4993,5036,5079,5122,5165,5208,5251,5294,5337,5380,5423,5466,5509,5552,5595,5638,5681,5724,5767,5810,5853,5896,5939,5982,6025,6068,6111,6154,6197,6240,6283,6326,6369,6412,6455,6498,6541,6584,6627,6670,6713,6756,6799,6842,6885,6928,6971,7014,7057,7100,7143,7186,7229,7272,7315,7358,7401,7444,7487,7530,7573,7616,7659,7702,7745,7788,7831,7874,7917,7960,8003,8046,8089,8132,8175,8218],"Beginner":[5,16,27,38,49,60,71,82,93,104,115,126,137,148,159,170,181,192,203,214,225,236,247,258,269,280,291,302,313,324,335,346,357,368,379,390,401,412,423,434,445,456,467,478,489,500,511,522,533,544,555,566,577,588,599,610,621,632,643,654,665,676,687,698,709,720,731,742,753,764,775,786,797,808,819,830,841,852,863,874,885,896,907,918,929,940,951,962,973,984,995,1006,1017,1028,1039,1050,1061,1072,1083,1094,1105,1116,1127,1138,1149,1160,1171,1182,1193,1204,1215,1226,1237,1248,1259,1270,1281,1292,1303,1314,1325,1336,1347,1358,1369,1380,1391,1402,1413,1424,1435,1446,1457,1468,1479,1490,1501,1512,1523,1534,1545,1556,1567,1578,1589,1600,1611,1622,1633,1644,1655,1666,1677,1688,1699,1710,1721,1732,1743,1754,1765,1776,1787,1798,1809,1820,1831,1842,1853,1864,1875,1886,1897,1908,1919,1930,1941,1952,1963,1974,1985,1996,2007,2018,2029,2040,2051,2062,2073,2084,2095,2106,2117,2128,2139,2150,2161,2172,2183,2194]},"Minimum MP":{"Night Lord":[162,176,190,204,218,232,246,260,274,288,302,316,330,344,358,372,386,400,414,428,442,456,470,484,498,512,526,540,554,568,582,596,610,624,638,652,666,680,694,708,722,736,750,764,778,792,806,820,834,848,862,876,890,904,918,932,946,960,974,988,1002,1016,1030,1044,1058,1072,1086,1100,1114,1128,1142,1156,1170,1184,1198,1212,1226,1240,1254,1268,1282,1296,1310,1324,1338,1352,1366,1380,1394,1408,1422,1436,1450,1464,1478,1492,1506,1520,1534,1548,1562,1576,1590,1604,1618,1632,1646,1660,1674,1688,1702,1716,1730,1744,1758,1772,1786,1800,1814,1828,1842,1856,1870,1884,1898,1912,1926,1940,1954,1968,1982,1996,2010,2024,2038,2052,2066,2080,2094,2108,2122,2136,2150,2164,2178,2192,2206,2220,2234,2248,2262,2276,2290,2304,2318,2332,2346,2360,2374,2388,2402,2416,2430,2444,2458,2472,2486,2500,2514,2528,2542,2556,2570,2584,2598,2612,2626,2640,2654,2668,2682,2696,2710,2724,2738,2752,2766,2780,2794,2808,2822,2836,2850,2864,2878,2892,2906,2920,2934,2948],"Shadower":[162,176,190,204,218,232,246,260,274,288,302,316,330,344,358,372,386,400,414,428,442,456,470,484,498,512,526,540,554,568,582,596,610,624,638,652,666,680,694,708,722,736,750,764,778,792,806,820,834,848,862,876,890,904,918,932,946,960,974,988,1002,1016,1030,1044,1058,1072,1086,1100,1114,1128,1142,1156,1170,1184,1198,1212,1226,1240,1254,1268,1282,1296,1310,1324,1338,1352,1366,1380,1394,1408,1422,1436,1450,1464,1478,1492,1506,1520,1534,1548,1562,1576,1590,1604,1618,1632,1646,1660,1674,1688,1702,1716,1730,1744,1758,1772,1786,1800,1814,1828,1842,1856,1870,1884,1898,1912,1926,1940,1954,1968,1982,1996,2010,2024,2038,2052,2066,2080,2094,2108,2122,2136,2150,2164,2178,2192,2206,2220,2234,2248,2262,2276,2290,2304,2318,2332,2346,2360,2374,2388,2402,2416,2430,2444,2458,2472,2486,2500,2514,2528,2542,2556,2570,2584,2598,2612,2626,2640,2654,2668,2682,2696,2710,2724,2738,2752,2766,2780,2794,2808,2822,2836,2850,2864,2878,2892,2906,2920,2934,2948],"Bowmaster":[162,176,190,204,218,232,246,260,274,288,302,316,330,344,358,372,386,400,414,428,442,456,470,484,498,512,526,540,554,568,582,596,610,624,638,652,666,680,694,708,722,736,750,764,778,792,806,820,834,848,862,876,890,904,918,932,946,960,974,988,1002,1016,1030,1044,1058,1072,1086,1100,1114,1128,1142,1156,1170,1184,1198,1212,1226,1240,1254,1268,1282,1296,1310,1324,1338,1352,1366,1380,1394,1408,1422,1436,1450,1464,1478,1492,1506,1520,1534,1548,1562,1576,1590,1604,1618,1632,1646,1660,1674,1688,1702,1716,1730,1744,1758,1772,1786,1800,1814,1828,1842,1856,1870,1884,1898,1912,1926,1940,1954,1968,1982,1996,2010,2024,2038,2052,2066,2080,2094,2108,2122,2136,2150,2164,2178,2192,2206,2220,2234,2248,2262,2276,2290,2304,2318,2332,2346,2360,2374,2388,2402,2416,2430,2444,2458,2472,2486,2500,2514,2528,2542,2556,2570,2584,2598,2612,2626,2640,2654,2668,2682,2696,2710,2724,2738,2752,2766,2780,2794,2808,2822,2836,2850,2864,2878,2892,2906,2920,2934,2948],"Marksman":[162,176,190,204,218,232,246,260,274,288,302,316,330,344,358,372,386,400,414,428,442,456,470,484,498,512,526,540,554,568,582,596,610,624,638,652,666,680,694,708,722,736,750,764,778,792,806,820,834,848,862,876,890,904,918,932,946,960,974,988,1002,1016,1030,1044,1058,1072,1086,1100,1114,1128,1142,1156,1170,1184,1198,1212,1226,1240,1254,1268,1282,1296,1310,1324,1338,1352,1366,1380,1394,1408,1422,1436,1450,1464,1478,1492,1506,1520,1534,1548,1562,1576,1590,1604,1618,1632,1646,1660,1674,1688,1702,1716,1730,1744,1758,1772,1786,1800,1814,1828,1842,1856,1870,1884,1898,1912,1926,1940,1954,1968,1982,1996,2010,2024,2038,2052,2066,2080,2094,2108,2122,2136,2150,2164,2178,2192,2206,2220,2234,2248,2262,2276,2290,2304,2318,2332,2346,2360,2374,2388,2402,2416,2430,2444,2458,2472,2486,2500,2514,2528,2542,2556,2570,2584,2598,2612,2626,2640,2654,2668,2682,2696,2710,2724,2738,2752,2766,2780,2794,2808,2822,2836,2850,2864,2878,2892,2906,2920,2934,2948],"Corsair":[129,147,165,183,201,219,237,255,273,291,309,327,345,363,381,399,417,435,453,471,489,507,525,543,561,579,597,615,633,651,669,687,705,723,741,759,777,795,813,831,849,867,885,903,921,939,957,975,993,1011,1029,1047,1065,1083,1101,1119,1137,1155,1173,1191,1209,1227,1245,1263,1281,1299,1317,1335,1353,1371,1389,1407,1425,1443,1461,1479,1497,1515,1533,1551,1569,1587,1605,1623,1641,1659,1677,1695,1713,1731,1749,1767,1785,1803,1821,1839,1857,1875,1893,1911,1929,1947,1965,1983,2001,2019,2037,2055,2073,2091,2109,2127,2145,2163,2181,2199,2217,2235,2253,2271,2289,2307,2325,2343,2361,2379,2397,2415,2433,2451,2469,2487,2505,2523,2541,2559,2577,2595,2613,2631,2649,2667,2685,2703,2721,2739,2757,2775,2793,2811,2829,2847,2865,2883,2901,2919,2937,2955,2973,2991,3009,3027,3045,3063,3081,3099,3117,3135,3153,3171,3189,3207,3225,3243,3261,3279,3297,3315,3333,3351,3369,3387,3405,3423,3441,3459,3477,3495,3513,3531,3549,3567,3585,3603,3621,3639,3657,3675,3693,3711],"Buccaneer":[129,147,165,183,201,219,237,255,273,291,309,327,345,363,381,399,417,435,453,471,489,507,525,543,561,579,597,615,633,651,669,687,705,723,741,759,777,795,813,831,849,867,885,903,921,939,957,975,993,1011,1029,1047,1065,1083,1101,1119,1137,1155,1173,1191,1209,1227,1245,1263,1281,1299,1317,1335,1353,1371,1389,1407,1425,1443,1461,1479,1497,1515,1533,1551,1569,1587,1605,1623,1641,1659,1677,1695,1713,1731,1749,1767,1785,1803,1821,1839,1857,1875,1893,1911,1929,1947,1965,1983,2001,2019,2037,2055,2073,2091,2109,2127,2145,2163,2181,2199,2217,2235,2253,2271,2289,2307,2325,2343,2361,2379,2397,2415,2433,2451,2469,2487,2505,2523,2541,2559,2577,2595,2613,2631,2649,2667,2685,2703,2721,2739,2757,2775,2793,2811,2829,2847,2865,2883,2901,2919,2937,2955,2973,2991,3009,3027,3045,3063,3081,3099,3117,3135,3153,3171,3189,3207,3225,3243,3261,3279,3297,3315,3333,3351,3369,3387,3405,3423,3441,3459,3477,3495,3513,3531,3549,3567,3585,3603,3621,3639,3657,3675,3693,3711],"Hero":[60,64,68,72,76,80,84,88,92,96,100,104,108,112,116,120,124,128,132,136,140,144,148,152,156,160,164,168,172,176,180,184,188,192,196,200,204,208,212,216,220,224,228,232,236,240,244,248,252,256,260,264,268,272,276,280,284,288,292,296,300,304,308,312,316,320,324,328,332,336,340,344,348,352,356,360,364,368,372,376,380,384,388,392,396,400,404,408,412,416,420,424,428,432,436,440,444,448,452,456,460,464,468,472,476,480,484,488,492,496,500,504,508,512,516,520,524,528,532,536,540,544,548,552,556,560,564,568,572,576,580,584,588,592,596,600,604,608,612,616,620,624,628,632,636,640,644,648,652,656,660,664,668,672,676,680,684,688,692,696,700,704,708,712,716,720,724,728,732,736,740,744,748,752,756,760,764,768,772,776,780,784,788,792,796,800,804,808,812,816,820,824,828,832,836,840,844,848,852,856],"Dark Knight":[160,164,168,172,176,180,184,188,192,196,200,204,208,212,216,220,224,228,232,236,240,244,248,252,256,260,264,268,272,276,280,284,288,292,296,300,304,308,312,316,320,324,328,332,336,340,344,348,352,356,360,364,368,372,376,380,384,388,392,396,400,404,408,412,416,420,424,428,432,436,440,444,448,452,456,460,464,468,472,476,480,484,488,492,496,500,504,508,512,516,520,524,528,532,536,540,544,548,552,556,560,564,568,572,576,580,584,588,592,596,600,604,608,612,616,620,624,628,632,636,640,644,648,652,656,660,664,668,672,676,680,684,688,692,696,700,704,708,712,716,720,724,728,732,736,740,744,748,752,756,760,764,768,772,776,780,784,788,792,796,800,804,808,812,816,820,824,828,832,836,840,844,848,852,856,860,864,868,872,876,880,884,888,892,896,900,904,908,912,916,920,924,928,932,936,940,944,948,952,956],"Paladin":[160,164,168,172,176,180,184,188,192,196,200,204,208,212,216,220,224,228,232,236,240,244,248,252,256,260,264,268,272,276,280,284,288,292,296,300,304,308,312,316,320,324,328,332,336,340,344,348,352,356,360,364,368,372,376,380,384,388,392,396,400,404,408,412,416,420,424,428,432,436,440,444,448,452,456,460,464,468,472,476,480,484,488,492,496,500,504,508,512,516,520,524,528,532,536,540,544,548,552,556,560,564,568,572,576,580,584,588,592,596,600,604,608,612,616,620,624,628,632,636,640,644,648,652,656,660,664,668,672,676,680,684,688,692,696,700,704,708,712,716,720,724,728,732,736,740,744,748,752,756,760,764,768,772,776,780,784,788,792,796,800,804,808,812,816,820,824,828,832,836,840,844,848,852,856,860,864,868,872,876,880,884,888,892,896,900,904,908,912,916,920,924,928,932,936,940,944,948,952,956],"Magician":[510,532,554,576,598,620,642,664,686,708,730,752,774,796,818,840,862,884,906,928,950,972,994,1016,1038,1060,1082,1104,1126,1148,1170,1192,1214,1236,1258,1280,1302,1324,1346,1368,1390,1412,1434,1456,1478,1500,1522,1544,1566,1588,1610,1632,1654,1676,1698,1720,1742,1764,1786,1808,1830,1852,1874,1896,1918,1940,1962,1984,2006,2028,2050,2072,2094,2116,2138,2160,2182,2204,2226,2248,2270,2292,2314,2336,2358,2380,2402,2424,2446,2468,2490,2512,2534,2556,2578,2600,2622,2644,2666,2688,2710,2732,2754,2776,2798,2820,2842,2864,2886,2908,2930,2952,2974,2996,3018,3040,3062,3084,3106,3128,3150,3172,3194,3216,3238,3260,3282,3304,3326,3348,3370,3392,3414,3436,3458,3480,3502,3524,3546,3568,3590,3612,3634,3656,3678,3700,3722,3744,3766,3788,3810,3832,3854,3876,3898,3920,3942,3964,3986,4008,4030,4052,4074,4096,4118,4140,4162,4184,4206,4228,4250,4272,4294,4316,4338,4360,4382,4404,4426,4448,4470,4492,4514,4536,4558,4580,4602,4624,4646,4668,4690,4712,4734,4756,4778,4800,4822,4844,4866,4888],"Beginner":[12,22,32,42,52,62,72,82,92,102,112,122,132,142,152,162,172,182,192,202,212,222,232,242,252,262,272,282,292,302,312,322,332,342,352,362,372,382,392,402,412,422,432,442,452,462,472,482,492,502,512,522,532,542,552,562,572,582,592,602,612,622,632,642,652,662,672,682,692,702,712,722,732,742,752,762,772,782,792,802,812,822,832,842,852,862,872,882,892,902,912,922,932,942,952,962,972,982,992,1002,1012,1022,1032,1042,1052,1062,1072,1082,1092,1102,1112,1122,1132,1142,1152,1162,1172,1182,1192,1202,1212,1222,1232,1242,1252,1262,1272,1282,1292,1302,1312,1322,1332,1342,1352,1362,1372,1382,1392,1402,1412,1422,1432,1442,1452,1462,1472,1482,1492,1502,1512,1522,1532,1542,1552,1562,1572,1582,1592,1602,1612,1622,1632,1642,1652,1662,1672,1682,1692,1702,1712,1722,1732,1742,1752,1762,1772,1782,1792,1802,1812,1822,1832,1842,1852,1862,1872,1882,1892,1902,1912,1922,1932,1942,1952,1962,1972,1982,1992,2002]},"wash":{"Night Lord":{"hpGain":18,"mpLoss":12,"deficit":1},"Shadower":{"hpGain":18,"mpLoss":12,"deficit":1},"Bowmaster":{"hpGain":18,"mpLoss":12,"deficit":1},"Marksman":{"hpGain":18,"mpLoss":12,"deficit":1},"Corsair":{"hpGain":20,"mpLoss":16,"deficit":5},"Buccaneer":{"hpGain":38,"mpLoss":16,"deficit":5},"Hero":{"hpGain":52,"mpLoss":4,"deficit":1},"Dark Knight":{"hpGain":52,"mpLoss":4,"deficit":1},"Paladin":{"hpGain":52,"mpLoss":4,"deficit":1},"Magician":{"hpGain":15,"mpLoss":20,"deficit":1},"Beginner":{"hpGain":10,"mpLoss":8,"deficit":1}},"adv":{"Night Lord":{"l1":10,"l2":30,"g1":162,"g2":325,"g3":625,"g4":925},"Shadower":{"l1":10,"l2":30,"g1":162,"g2":325,"g3":625,"g4":925},"Bowmaster":{"l1":10,"l2":30,"g1":162,"g2":325,"g3":625,"g4":925},"Marksman":{"l1":10,"l2":30,"g1":162,"g2":325,"g3":625,"g4":925},"Corsair":{"l1":10,"l2":30,"g1":162,"g2":325,"g3":625,"g4":925},"Buccaneer":{"l1":10,"l2":30,"g1":162,"g2":325,"g3":625,"g4":925},"Hero":{"l1":10,"l2":30,"g1":225,"g2":325,"g3":1025,"g4":1825},"Dark Knight":{"l1":10,"l2":30,"g1":225,"g2":325,"g3":1025,"g4":1825},"Paladin":{"l1":10,"l2":30,"g1":225,"g2":325,"g3":1025,"g4":1825},"Magician":{"l1":8,"l2":30,"g1":0,"g2":0,"g3":0,"g4":0},"Beginner":{"l1":0,"l2":0,"g1":0,"g2":0,"g3":0,"g4":0}},"water":{"Night Lord":500,"Shadower":500,"Bowmaster":500,"Marksman":500,"Corsair":500,"Buccaneer":500,"Hero":1000,"Dark Knight":1000,"Paladin":1000,"Magician":250,"Beginner":500},"assign":[[20,200],[40,225],[60,250],[80,275],[100,300],[120,350],[140,400],[160,450],[180,550],[200,0]],"elixir":{"Night Lord":9500,"Shadower":9500,"Bowmaster":9500,"Marksman":9500,"Corsair":9995,"Buccaneer":14945,"Hero":17983,"Dark Knight":17648,"Paladin":17648,"Magician":0,"Beginner":6143},"bint":{"Night Lord":[4,4,4,7,12,17],"Shadower":[4,4,4,7,12,17],"Bowmaster":[4,4,4,7,12,17],"Marksman":[4,4,4,7,12,17],"Corsair":[4,4,7,13,18,23],"Buccaneer":[4,4,7,13,18,23],"Hero":[4,4,4,4,4,7],"Dark Knight":[4,4,4,4,4,7],"Paladin":[4,4,4,4,4,7],"Magician":[13,18,23,28,33,38],"Beginner":[13,18,23,28,33,38]}};
+const CLS=Object.keys(D.wash);
+const SLOTS=["Hat","Face","Eye","Earring","Top","Bottom","Overall","Gloves","Shoes","Cape","Shield","Weapon","Belt","Pendant","Medal","Shoulder","Ring"];
+const EXGEAR=[["Green Bandana",14,10,"Hat"],["Single Earring",7,15,"Earring"],["Bathrobe for Women",16,20,"Overall"],["White Raccoon Mask",4,45,"Eye"],["Zakum Helmet",20,50,"Hat"],["Silver Deputy Star",5,50,"Pendant"],["Yellow Snowshoes",4,50,"Shoes"],["Crimsonheart Cloak",12,90,"Cape"]];
+const EX={cls:"Hero",cur:1,tgt:200,hp:50,mp:5,goal:30000,eqhp:0,int:4,tint:20,gstop:135,ireset:135,mw:"1",mwlv:120,mwm:"auto",mws:120,j3:70,j4:120,water:true,elix:0,tap:0,price:10,qs:[1,1,1,1,1,1,1,1,1],gear:EXGEAR};
+const $=id=>document.getElementById(id);
+const fmt=n=>Math.round(n).toLocaleString("en-US");
+const esc=v=>String(v).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const mes=m=>m>=1000?(m/1000).toFixed(2)+"b":fmt(m)+"m";
+$("cls").innerHTML=CLS.map(c=>`<option>${c}</option>`).join("");
+$("qs").innerHTML=D.assign.slice(0,9).map((q,i)=>`<label class="chk"><input type="checkbox" id="q${i}"> lv ${q[0]} <span class="n" style="color:var(--mute)">+${q[1]}</span></label>`).join("");
+const ids=["cls","cur","tgt","hp","mp","goal","eqhp","int","tint","gstop","ireset","mw","mwlv","mwm","mws","j3","j4","elix","tap","price"];
+function gearRows(g){$("gear").innerHTML=g.map((r,i)=>`<div class="gi" data-i="${i}"><input aria-label="Item name" value="${esc(r[0])}" placeholder="Item name"><button type="button" class="x" aria-label="Remove item" data-del="${i}">×</button><div class="r"><label>INT<input type="number" min="0" value="${esc(r[1])}"></label><label>Lv<input type="number" min="1" max="200" value="${esc(r[2])}"></label><label>Slot<select>${SLOTS.map(s=>`<option${s===r[3]?" selected":""}>${s}</option>`).join("")}</select></label></div></div>`).join("")}
+function readGear(){return [...document.querySelectorAll(".gi")].map(d=>{const f=d.querySelectorAll("input,select");return [f[0].value,+f[1].value||0,+f[2].value||1,f[3].value]})}
+function put(s){ids.forEach(k=>$(k).value=s[k]??EX[k]??"");$("water").checked=!!s.water;D.assign.slice(0,9).forEach((q,i)=>$("q"+i).checked=!!(s.qs||[])[i]);gearRows(s.gear||EXGEAR)}
+function get(){const s={};ids.forEach(k=>s[k]=$(k).value);s.water=$("water").checked;s.qs=D.assign.slice(0,9).map((q,i)=>$("q"+i).checked?1:0);s.gear=readGear();return s}
+let saved=null;try{saved=JSON.parse(localStorage.getItem("hpwash")||"null")}catch(e){}
+put(saved||EX);
+const num=(v,d)=>{const x=parseFloat(v);return isFinite(x)?x:d};
+
+function gearAt(gear,L){
+  const best={},rings=[];
+  gear.forEach(([n,v,lv,sl])=>{if(lv>L||v<=0)return;if(sl==="Ring")rings.push(v);else best[sl]=Math.max(best[sl]||0,v)});
+  let t=0;for(const k in best)if(k!=="Overall"&&k!=="Top"&&k!=="Bottom")t+=best[k];
+  t+=Math.max(best.Overall||0,(best.Top||0)+(best.Bottom||0));
+  rings.sort((a,b)=>b-a);t+=rings.slice(0,4).reduce((a,b)=>a+b,0);
+  return t}
+
+// one pass over levels: base INT schedule, MP per level, MP-washing gain per level
+function sim(s,o){
+  const T=D.MP[s.cls],W=D.wash[s.cls],tcap=Math.max(s.int,o.tint),rs=s.ireset>s.cur?s.ireset:0;
+  let raw=s.int,reach=tcap>s.int?null:s.cur,pre=s.int;
+  const lv=[],d=[],w=[],bi=[];
+  for(let L=s.cur+1;L<=s.tgt;L++){
+    if(L<=6&&s.cur<6)raw=Math.max(raw,D.bint[s.cls][L-1]);else raw+=5;
+    if((L===s.j3||L===s.j4)&&L>s.cur)raw+=5;
+    let b=Math.min(raw,tcap);if(reach===null&&b>=tcap)reach=L;
+    if(rs&&L>=rs)b=4;else pre=b;
+    const m=L>=s.mwlv?s.mw:1,g=L<=o.stop?s.G[L]+(L>=(o.extraFrom||0)?(o.extra||0):0):0;
+    lv.push(L);bi.push(b);d.push((T[L-1]-T[L-2])+Math.floor((b*m+g)/10));w.push(5*Math.max(0,Math.floor(b/10)-W.deficit))}
+  const n=lv.length,suf=new Array(n+1).fill(0);for(let i=n-1;i>=0;i--)suf[i]=suf[i+1]+w[i];
+  let mpNo=s.mp;d.forEach(x=>mpNo+=x);
+  const short0=o.need-mpNo;let si=n;
+  if(o.mode==="from")si=Math.max(0,Math.min(n,o.start-s.cur-1));
+  else if(o.mode==="auto"&&short0>0){si=0;for(let i=n-1;i>=0;i--){if(suf[i]>=short0){si=i;break}}}
+  const curve=[s.mp];let mp=s.mp,wl=0,first=null,lastW=null;
+  for(let i=0;i<n;i++){mp+=d[i];if(i>=si&&w[i]>0){mp+=w[i];wl++;if(first===null)first=lv[i];lastW=lv[i]}curve.push(mp)}
+  const intRes=rs&&rs<=s.tgt?Math.max(0,pre-4):0;
+  return {curve,mpT:mp,short:Math.max(0,o.need-mp),wl,washRes:5*wl,washMP:mp-mpNo,first,lastW,intRes,reach,tcap,bi,lv,maxGain:suf[0]}}
+
+function plan(r){
+  const s={cls:r.cls,cur:Math.min(200,Math.max(1,num(r.cur,1)|0)),hp:num(r.hp,50),mp:num(r.mp,5),goal:num(r.goal,0),eqhp:num(r.eqhp,0),int:Math.max(4,num(r.int,4)),gstop:num(r.gstop,200),ireset:r.ireset===""?0:num(r.ireset,0),mw:num(r.mw,1),mwlv:num(r.mwlv,201),mwm:r.mwm||"auto",mws:num(r.mws,120),j3:num(r.j3,70),j4:num(r.j4,120),elix:num(r.elix,0),tap:num(r.tap,0),price:num(r.price,0),water:r.water,qs:r.qs,gear:r.gear};
+  s.tint=Math.max(4,num(r.tint,s.int));
+  s.tgt=Math.min(200,Math.max(s.cur,num(r.tgt,200)|0));
+  s.G=[0];for(let L=1;L<=200;L++)s.G.push(gearAt(s.gear,L));
+  const c=s.cls,W=D.wash[c],A=D.adv[c],thief=c==="Night Lord"||c==="Shadower";
+  if(!thief)s.tap=0;
+  const H=D.HP[c],MN=D["Minimum MP"][c];
+  const nat=H[s.tgt-1]-H[s.cur-1];
+  let adv=0;[[A.l1,A.g1],[A.l2,A.g2],[s.j3,A.g3],[s.j4,A.g4]].forEach(([l,g])=>{if(s.cur<l&&l<=s.tgt)adv+=g});
+  let quest=0;if(s.water&&s.tgt>=70)quest+=D.water[c];
+  D.assign.slice(0,9).forEach((q,i)=>{if(s.qs[i]&&q[0]<=s.tgt)quest+=q[1]});
+  if(s.tgt>=120)quest+=s.elix;
+  const tapHP=s.tap*22,base=s.hp+nat+adv+quest+tapHP;
+  const need=Math.max(0,s.goal-s.eqhp-base),washes=Math.ceil(need/W.hpGain);
+  const minT=MN[s.tgt-1],mpNeed=minT+washes*W.mpLoss;
+  const O=(x)=>Object.assign({stop:s.gstop,tint:s.tint,mode:s.mwm,start:s.mws,need:mpNeed},x||{});
+  const M=sim(s,O());
+  const curve=M.curve,mpT=M.mpT,short=M.short;
+  const canWash=Math.max(0,Math.floor((mpT-minT)/W.mpLoss));
+  let from=null;for(let i=0;i<curve.length;i++){const L=s.cur+i;if(L>=30&&curve[i]>=MN[L-1]+washes*W.mpLoss){from=L;break}}
+  const autoFix=short>0&&s.mwm!=="auto"?sim(s,O({mode:"auto"})):null;
+  let gearNeed=null;if(short>0){for(let g=1;g<=600;g++){if(sim(s,O({extra:g})).short===0){gearNeed=g;break}}}
+  // gear stop sweep (auto washing)
+  const sweep=[];let earliest=null;
+  for(let st=s.cur;st<=s.tgt;st++){const x=sim(s,O({stop:st,mode:"auto"}));sweep.push([st,x.short,x.washRes,x.first]);if(earliest===null&&x.short===0&&x.washRes===0)earliest=st}
+  // base INT target sweep (auto washing)
+  const cand=[...new Set([s.int,s.tint,...Array.from({length:20},(_,i)=>(i+1)*10)])].filter(t=>t>=s.int&&t<=200).sort((a,b)=>a-b);
+  const tsw=cand.map(t=>{const x=sim(s,O({tint:t,mode:"auto"}));return [t,x.short,x.washRes+x.intRes,x.washRes,x.intRes]});
+  const steps=[];let prev=-1;for(let L=s.cur;L<=s.tgt;L++){if(s.G[L]!==prev){steps.push([L,s.G[L]]);prev=s.G[L]}}
+  const resets=washes+M.washRes+M.intRes;
+  const nowWash=s.cur>=30?Math.max(0,Math.floor((s.mp-MN[s.cur-1])/W.mpLoss)):0;
+  return {s,W,thief,nat,adv,quest,tapHP,base,need,washes,M,curve,mpT,minT,mpNeed,canWash,from,short,autoFix,gearNeed,resets,nowWash,MN,sweep,earliest,tsw,steps,capHit:s.goal-s.eqhp>30000}}
+
+let last=null,openTip=null;const openD=new Set();
+function badges(T2){document.querySelectorAll(".tipb").forEach(el=>{const k=el.dataset.sec,a=T2[k]||[];if(!a.length&&openTip===k)openTip=null;el.innerHTML=a.length?`<button type="button" class="tip" aria-expanded="${openTip===k}" aria-label="${a.length} easy win${a.length>1?"s":""}">${a.length} tip${a.length>1?"s":""}</button><div class="pop"${openTip===k?"":" hidden"}><ul>${a.map(x=>`<li>${x}</li>`).join("")}</ul></div>`:""})}
+document.addEventListener("click",e=>{
+  const sm=e.target.closest("details.sec2>summary");if(sm){const d=sm.parentNode;d.open?openD.delete(d.id):openD.add(d.id)}
+  const b=e.target.closest(".tip");
+  if(b){e.preventDefault();const k=b.parentNode.dataset.sec;openTip=openTip===k?null:k;
+    document.querySelectorAll(".tipb").forEach(el=>{const pp=el.querySelector(".pop"),bb=el.querySelector(".tip");if(pp)pp.hidden=openTip!==el.dataset.sec;if(bb)bb.setAttribute("aria-expanded",openTip===el.dataset.sec)});return}
+  if(e.target.closest(".pop")){if(e.target.closest("summary"))e.preventDefault();return}
+  if(openTip){openTip=null;document.querySelectorAll(".pop").forEach(pp=>pp.hidden=true)}
+});
+
+function render(){
+  const r=get();try{localStorage.setItem("hpwash",JSON.stringify(r))}catch(e){}
+  const p=plan(r),s=p.s,M=p.M;last=p;
+  $("thiefBox").hidden=!p.thief;
+  const gn=s.gear.filter(g=>g[1]>0).length;$("gearSum").textContent=gn?`${gn} item${gn>1?"s":""} · ${Math.max(...s.G.slice(1))} INT`:"none";
+  $("questSum").textContent=(p.adv+p.quest)?`+${fmt(p.adv+p.quest)} HP`:"none";
+  $("mws").disabled=s.mwm!=="from";
+  $("waterL").textContent=`Water from the Spring of Youth (lv 70, +${fmt(D.water[s.cls])})`;
+  const ex=D.elixir[s.cls];
+  $("elixHint").textContent=ex?`Per the sheet, Elixir of Life opens at level 120 and gives HP while your HP is under ${fmt(ex)} for a ${s.cls}, about 35 HP a completion.${s.tgt<120?" Not counted: your goal level is below 120.":""}`:"Per the sheet, Elixir of Life gives no HP to this class.";
+  const ok=p.short===0,maxHP=p.base+s.eqhp+p.canWash*p.W.hpGain,wHP=p.washes*p.W.hpGain;
+  const tot=Math.max(s.goal,p.base+s.eqhp+wHP,1);
+  const seg=[[s.hp,"var(--hp2)","Now"],[p.nat,"var(--hp)","Leveling"],[p.adv,"#b81d2a","Job advances"],[p.quest,"var(--or)","Quests"],[p.tapHP,"#8a5cf6","Thief AP"],[s.eqhp,"#7b8494","Gear"],[ok?wHP:p.canWash*p.W.hpGain,"#17803d","Washing"]].filter(x=>x[0]>0);
+  let v;
+  if(p.capHit)v=`<div class="verdict"><h2>Goal is past the 30,000 cap</h2><p>Base HP can't exceed 30,000. Lower the goal or add HP gear.</p></div>`;
+  else if(p.need===0)v=`<div class="verdict ok"><h2>No washing needed</h2><p>Leveling, advances and quests already reach ${fmt(s.goal)} HP by level ${s.tgt}.</p></div>`;
+  else if(ok)v=`<div class="verdict ok"><h2>${fmt(p.resets)} APRs get you there</h2><p>That's ${[fmt(p.washes)+" −MP +HP",M.washRes?fmt(M.washRes)+" for MP washing":"",M.intRes?M.intRes+" to reset INT":""].filter(Boolean).join(", ")}. ${M.wl?`With MP washing on levels ${M.first}–${M.lastW}, you`:"You"}'ll have the MP for every −MP +HP from level ${p.from} onward.</p></div>`;
+  else v=`<div class="verdict"><h2>Short ${fmt(p.short)} MP for the goal</h2><p>${M.wl?"Even with MP washing, you":"You"} top out near ${fmt(maxHP)} HP by level ${s.tgt}. See the fixes below.</p></div>`;
+  const cost=p.resets*s.price;
+  const br=[`${fmt(p.washes)} −MP +HP`];if(M.washRes)br.push(`${fmt(M.washRes)} MP washing`);if(M.intRes)br.push(`${M.intRes} INT reset`);
+  $("res").innerHTML=v+`
+<div class="gauge"><div class="gtop"><div><div style="font-weight:700;color:var(--mute);font-size:14px">${ok?"Your HP goal":"Most HP you can reach"} by level ${s.tgt}</div><div class="big n">${fmt(ok?Math.max(s.goal,p.base+s.eqhp):maxHP)} HP</div></div>${ok?`<div style="text-align:right;color:var(--ok);font:800 18px Nunito">Reachable</div>`:`<div style="text-align:right"><div style="font-weight:700;color:var(--mute);font-size:14px">Goal ${fmt(s.goal)}</div><div class="n" style="font:800 22px Nunito;color:var(--bad)">${fmt(s.goal-maxHP)} HP short</div></div>`}</div>
+<div class="bar">${seg.map(x=>`<i style="width:${x[0]/tot*100}%;background:${x[1]}" title="${x[2]}"></i>`).join("")}<b style="left:calc(${Math.min(100,s.goal/tot*100)}% - 2px)"></b></div>
+<div class="leg">${seg.map(x=>`<span style="--c:${x[1]}">${x[2]} <span class="n">${fmt(x[0])}</span></span>`).join("")}</div></div>
+<div class="stats">
+<div class="st"><div>−MP +HP</div><strong class="n">${fmt(p.washes)} APRs</strong><small>each +${p.W.hpGain} HP, −${p.W.mpLoss} MP</small></div>
+<div class="st"><div>MP at lv ${s.tgt}</div><strong class="n">${fmt(p.mpT)}</strong><small>need ${fmt(p.mpNeed)} (min ${fmt(p.minT)})</small></div>
+<div class="st"><div>MP washing</div><strong class="n">${M.wl?"+"+fmt(M.washMP):"none"}</strong><small>${M.wl?`lv ${M.first}–${M.lastW}, ${M.wl} levels`:s.mwm==="off"?"turned off":"not needed"}</small></div>
+<div class="st"><div>Total APRs</div><strong class="n">${fmt(p.resets)}</strong><small>${br.join(" + ")}</small></div>
+<div class="st"><div>Cost</div><strong class="n">${mes(cost)}</strong><small>at ${s.price}m an APR</small></div>
+</div>
+<div><h3 style="font-size:18px;margin-bottom:8px">Your MP vs the MP your HP washing needs</h3><div class="fig"><svg id="chart"></svg></div></div>`;
+  more(p);drawChart();
+  $("ctab").innerHTML=CLS.map(c=>{const w=D.wash[c],m=D["Minimum MP"][c];return `<tr class="${c===s.cls?"me":""}"><td>${c}</td><td>${w.hpGain}</td><td>${w.mpLoss}</td><td>${m[0]}→${fmt(m[199])}</td><td>${w.deficit}</td></tr>`}).join("")}
+
+function more(p){
+  const s=p.s,M=p.M,W=p.W,L=[],T=[],def=W.deficit,minInt=10*(def+1);
+  // AP guide
+  const rs0=M.lv[M.bi.findIndex(b=>b>s.int)]??s.cur+1;
+  if(M.tcap>s.int)L.push(M.reach?`${s.cur<6&&rs0>s.cur+1?`Levels ${s.cur+1}–${rs0-1}: AP into your job's stat requirement first, as in the sheet. `:""}Levels ${rs0}–${M.reach}: all AP into INT until base INT ${M.tcap}.`:`Put all AP into INT. You only reach base INT ${M.bi[M.bi.length-1]} by level ${s.tgt}.`);
+  if(M.wl){const raising=M.reach&&M.first<=M.reach;
+    const g=M.bi[M.lv.indexOf(M.first)];
+    L.push(`Levels ${M.first}–${M.lastW}: after each level up, put all 5 AP into MP, then use 5 APRs −MP +${raising?"INT (until the target), then −MP +your main stat":"your main stat"}. That's ${5*Math.max(0,Math.floor(g/10)-def)} MP a level at base INT ${g}, ${fmt(M.washRes)} APRs in total.`)}
+  if(M.intRes)L.push(`At level ${s.ireset}: ${M.intRes} APRs −INT +your main stat.`);
+  if(s.cur<30)L.push(`Adding AP to HP opens at level 30.`);
+  else L.push(`Right now you have room for <b class="n">${fmt(p.nowWash)}</b> −MP +HP APRs (MP ${fmt(s.mp)}, minimum ${fmt(p.MN[s.cur-1])}).`);
+  if(p.need>0&&p.short===0)L.push(`From level ${p.from}: ${fmt(p.washes)} APRs −MP +HP. You can also wash bit by bit as MP comes in, as long as MP stays above the minimum.`);
+  if(p.short>0){
+    if(p.autoFix&&p.autoFix.short===0)L.push(`Fix: set MP washing to Auto. It washes levels ${p.autoFix.first}–${p.autoFix.lastW} for ${fmt(p.autoFix.washRes)} APRs.`);
+    if(M.tcap<minInt)L.push(`MP washing gives nothing below ${minInt} base INT for a ${s.cls}. Raise the INT target.`);
+    else if(s.ireset&&s.ireset<s.tgt&&M.maxGain<p.short+M.washMP)L.push(`MP washing stops at your INT reset (level ${s.ireset}). A later reset or a higher INT target leaves more room.`);
+    if(p.gearNeed!==null)L.push(`Or wear <b>${p.gearNeed}</b> more INT on top of your gear list, every level until ${s.gstop}.`);
+  }
+  if(p.thief)L.push(`Thieves get 22 HP from fresh AP into HP and 18 from a reset, so fresh AP is the better HP source.`);
+  if(p.capHit)L.push(`<span class="warn">Base HP caps at 30,000.</span>`);
+
+  // easy wins, grouped by the form section they belong to
+  const T2={int:[],gear:[],quest:[]},tip=(k,h)=>{T2[k].push(h);T.push(h)};
+  const best=p.tsw.filter(x=>x[1]===0).sort((a,b)=>a[2]-b[2]||a[0]-b[0])[0],mine=p.tsw.find(x=>x[0]===s.tint);
+  if(p.washes>0&&best&&mine&&best[0]!==s.tint&&best[2]<(mine[1]>0?Infinity:mine[2]))tip("int",`<b>Raise base INT to ${best[0]} instead of ${s.tint}.</b> It's the cheapest target that still works: ${fmt(best[2])} APRs for MP washing + INT reset${mine[1]>0?", and your current target doesn't reach the goal":` vs ${fmt(mine[2])} (saves ${mes((mine[2]-best[2])*s.price)})`}. Fewer AP in INT also means more in your main stat while leveling.`);
+  if(p.washes>0&&p.earliest!==null&&p.earliest<s.gstop)tip("gear",`<b>Take INT gear off at level ${p.earliest}</b> instead of ${s.gstop}. You still need no MP washing and get ${s.gstop-p.earliest} more levels in main-stat gear.`);
+  else if(p.washes>0&&M.washRes>0&&p.earliest!==null)tip("gear",`<b>Keep INT gear on until level ${p.earliest}</b> and you won't need MP washing at all, saving ${fmt(M.washRes)} APRs (${mes(M.washRes*s.price)}).`);
+  const Lx=Math.max(s.cur,M.reach||s.cur),bx=Lx===s.cur?s.int:M.bi[M.lv.indexOf(Lx)],tot=Math.floor(bx*(Lx>=s.mwlv?s.mw:1)+s.G[Lx]),rem=tot%10,lvLeft=Math.max(0,Math.min(s.gstop,s.tgt)-Lx);
+  if(lvLeft>0&&rem>0&&s.G[Lx]>=rem)tip("gear",`${Lx===s.cur?"Right now":"At level "+Lx} you have ${tot} total INT. Only every full 10 counts, so ${rem} of it adds no MP. You can drop ${rem} INT of gear for free.`);
+  if(lvLeft>0&&(M.washRes>0||p.short>0)){const add=10-rem,X=sim(s,{stop:s.gstop,tint:s.tint,mode:s.mwm,start:s.mws,need:p.mpNeed,extra:add,extraFrom:Lx}),dMP=X.mpT-X.washMP-(M.mpT-M.washMP),sv=M.washRes-X.washRes,ds=p.short-X.short;if(sv>0||ds>0)tip("gear",`${add} more INT ${Lx===s.cur?"now":"from level "+Lx} (${tot} → ${tot+add}) gives +1 MP every level, ${fmt(dMP)} MP by level ${Math.min(s.gstop,s.tgt)}. `+(sv>0?`That cuts MP washing by ${sv/5} level${sv===5?"":"s"} (${fmt(sv)} APRs, ${mes(sv*s.price)}).`:`That shrinks your MP gap by ${fmt(ds)}.`))}
+  if(p.quest>0&&p.washes>0){const sv=Math.floor(p.quest/W.hpGain);tip("quest",`Your quest HP (${fmt(p.quest)}) saves ${fmt(sv)} APRs, about ${mes(sv*s.price)} saved.`)}
+  const ex=D.elixir[s.cls];if(ex&&p.washes>0&&s.tgt>=120)tip("quest",`Elixir of Life is free HP while you're under ${fmt(ex)}: each ~35 HP completion is worth about ${(35/W.hpGain).toFixed(2)} of an APR.`);
+  if(s.mw===1&&(p.short>0||M.washRes>0)){const cv=sim(Object.assign({},s,{mw:1.1}),{stop:s.gstop,tint:s.tint,mode:"off",need:p.mpNeed});const nw=sim(s,{stop:s.gstop,tint:s.tint,mode:"off",need:p.mpNeed});const g=cv.mpT-nw.mpT;if(g>0)tip("int",`Maple Warrior 20 from level ${s.mwlv} would add ${fmt(g)} MP by level ${s.tgt}.`)}
+
+  const fg=p.steps.find(z=>z[1]>0);
+  const rows=p.sweep.filter(x=>((x[0]%10===0)||x[0]===p.earliest||x[0]===s.gstop)&&x[0]>=(fg?fg[0]:s.tgt)&&(p.earliest===null||x[0]<=p.earliest+10||x[0]===s.gstop));
+  const sw=p.washes>0&&rows.length>1&&rows.some(x=>x[2]>0||x[1]>0)?`<p class="hint" style="margin:0 0 8px">With MP washing on Auto and base INT target ${s.tint}.</p><div class="scroll"><table class="sw"><thead><tr><th>INT gear off after lv</th><th>MP washing from</th><th>APRs for MP washing</th><th>Extra cost</th></tr></thead><tbody>${rows.map(x=>`<tr class="${x[0]===p.earliest?"me":""}"><td>${x[0]}${x[0]===p.earliest?" (no MP washing needed)":x[0]===s.gstop?" (your setting)":""}</td><td class="n">${x[1]>0?"can't reach goal":x[3]?"lv "+x[3]:"not needed"}</td><td class="n">${x[1]>0?"n/a":fmt(x[2])}</td><td class="n">${x[1]>0?"n/a":mes(x[2]*s.price)}</td></tr>`).join("")}</tbody></table></div>`:"";
+  const ts=p.washes>0&&p.tsw.length>1?`<div class="scroll"><table class="sw"><thead><tr><th>Raise base INT to</th><th>APRs for MP washing</th><th>APRs to reset INT</th><th>Total cost</th></tr></thead><tbody>${p.tsw.filter(x=>x[0]<=Math.max(s.tint,best?best[0]:0)+30).map(x=>`<tr class="${best&&x[0]===best[0]?"me":""}"><td>${x[0]}${best&&x[0]===best[0]?" (cheapest)":x[0]===s.tint?" (your setting)":""}</td><td class="n">${x[1]>0?"can't reach goal":fmt(x[3])}</td><td class="n">${x[1]>0?"":fmt(x[4])}</td><td class="n">${x[1]>0?"n/a":mes(x[2]*s.price)}</td></tr>`).join("")}</tbody></table></div>`:"";
+  const gs=p.steps.length?`<h3 style="font-size:20px;margin:22px 0 8px">INT from gear by level</h3><div class="chips">${p.steps.map(([l,g])=>`<span><b>lv ${l}</b> ${g} INT${l>s.gstop?" (off)":""}</span>`).join("")}</div><p class="hint">Gear INT stops counting after level ${s.gstop}.</p>`:"";
+  const secs=Object.keys(T2).filter(k=>T2[k].length).map(k=>({int:"INT and MP",gear:"INT gear",quest:"quests"})[k]);
+  const hint=T.length?`<p class="hint" style="margin:0 0 6px">${T.length} easy win${T.length>1?"s":""}: tap the orange "tips" badge next to ${secs.join(", ")} in the inputs.</p>`:"";
+  const dd=(id,title,body)=>body?`<details class="sec2" id="${id}"${openD.has(id)?" open":""}><summary>${title}</summary>${body}</details>`:"";
+  $("more").innerHTML=`<div class="two"><div><h2 style="font-size:26px;margin:8px 0 10px">Plan</h2>${hint}<ol class="steps">${L.map(x=>`<li>${x}</li>`).join("")}</ol></div><div>${gs}</div></div><div class="two"><div>${dd("dStop","When to take INT gear off",sw)}</div><div>${dd("dTint","Base INT target vs cost",ts)}</div></div>`;
+  badges(T2)}
+function drawChart(){
+  const svg=$("chart");if(!svg||!last)return;
+  const p=last,s=p.s,Wd=svg.clientWidth,Ht=svg.clientHeight;if(!Wd)return;
+  const m={l:52,r:16,t:16,b:30},w=Wd-m.l-m.r,h=Ht-m.t-m.b;
+  const n=p.curve.length,lv=i=>s.cur+i;
+  const need=p.curve.map((_,i)=>p.MN[lv(i)-1]+p.washes*p.W.mpLoss),mins=p.curve.map((_,i)=>p.MN[lv(i)-1]);
+  const ymax=Math.max(...p.curve,...need)*1.08||1;
+  const X=i=>m.l+(n<2?w/2:i/(n-1)*w),Y=v=>m.t+h-v/ymax*h;
+  const path=a=>a.map((v,i)=>(i?"L":"M")+X(i).toFixed(1)+" "+Y(v).toFixed(1)).join("");
+  const step=ymax>20000?5000:ymax>8000?2000:ymax>3000?1000:ymax>1200?500:ymax>500?200:100;
+  let g="";for(let v=0;v<=ymax;v+=step)g+=`<line x1="${m.l}" x2="${Wd-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${v>=1000?v/1000+"k":v}</text>`;
+  const span=s.tgt-s.cur,ls=span>100?20:span>40?10:span>15?5:1;
+  for(let L=Math.ceil(s.cur/ls)*ls;L<=s.tgt;L+=ls*(Wd<520?2:1))g+=`<text x="${X(L-s.cur)}" y="${Ht-8}" text-anchor="middle">${L}</text>`;
+  const area=path(p.curve)+`L${X(n-1)} ${Y(0)}L${X(0)} ${Y(0)}Z`;
+  let mark="";if(p.from){const i=p.from-s.cur;const edge=X(i)>Wd-170;mark=`<circle cx="${X(i)}" cy="${Y(p.curve[i])}" r="6" fill="#17803d" stroke="var(--bg)" stroke-width="2"/><text x="${X(i)+(X(i)>Wd/2?-10:10)}" y="${Y(p.curve[i])+(edge?26:-12)}" text-anchor="${X(i)>Wd/2?"end":"start"}" style="fill:var(--ink);font-weight:700">Enough MP at lv ${p.from}</text>`}
+  let off="";if(s.gstop>s.cur&&s.gstop<s.tgt){const x=X(s.gstop-s.cur);off=`<line x1="${x}" x2="${x}" y1="${m.t}" y2="${m.t+h}" stroke="var(--mute)" stroke-width="1" stroke-dasharray="2 4" opacity=".7"/><text x="${x+6}" y="${m.t+14}" style="fill:var(--mute)">INT gear off</text>`}
+  let wb="";if(p.M.wl){const a=X(p.M.first-s.cur),b=X(p.M.lastW-s.cur);wb=`<rect x="${a}" y="${m.t}" width="${Math.max(2,b-a)}" height="${h}" fill="var(--mp)" opacity=".08"/><text x="${a+6}" y="${m.t+h-8}" style="fill:var(--mp);font-weight:700">MP washing</text>`}
+  svg.innerHTML=g+wb+`<path d="${area}" fill="var(--mp2)" opacity=".55"/><path d="${path(p.curve)}" fill="none" stroke="var(--mp)" stroke-width="3"/><path d="${path(mins)}" fill="none" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="5 5"/>`+(p.washes?`<path d="${path(need)}" fill="none" stroke="var(--hp)" stroke-width="3"/>`:"")+off+mark+
+  `<text x="${Wd-m.r}" y="${Math.max(14,Y(p.curve[n-1])-8)}" text-anchor="end" style="fill:var(--mp);font-weight:700">Your MP</text>`+(p.washes?`<text x="${Wd-m.r}" y="${Math.min(Ht-36,Y(need[n-1])+(need[n-1]>p.curve[n-1]?-8:18))}" text-anchor="end" style="fill:var(--hp);font-weight:700">MP needed</text>`:"")+`<text x="${m.l+6}" y="${Y(mins[0])-6}" style="fill:var(--mute)">Minimum MP</text>`}
+const ro=new ResizeObserver(drawChart);
+// undo / redo history of whole setups
+let hist=[],hi=-1,snapT=null;
+const updHist=()=>{$("undo").disabled=hi<=0;$("redo").disabled=hi>=hist.length-1};
+function snap(){clearTimeout(snapT);const j=JSON.stringify(get());if(j!==hist[hi]){hist=hist.slice(0,hi+1);hist.push(j);if(hist.length>100)hist.shift();hi=hist.length-1}updHist()}
+const snapLater=()=>{clearTimeout(snapT);snapT=setTimeout(snap,500)};
+function go(d){snap();const n=hi+d;if(n<0||n>=hist.length)return;hi=n;put(JSON.parse(hist[hi]));render();updHist()}
+$("undo").addEventListener("click",()=>go(-1));
+$("redo").addEventListener("click",()=>go(1));
+$("form").addEventListener("input",()=>{render();snapLater()});
+$("form").addEventListener("change",()=>{render();snapLater()});
+$("form").addEventListener("submit",e=>e.preventDefault());
+$("gear").addEventListener("click",e=>{const d=e.target.closest("[data-del]");if(!d)return;const g=readGear();g.splice(+d.dataset.del,1);gearRows(g);render();snap()});
+$("addg").addEventListener("click",()=>{const g=readGear();g.push(["",0,1,"Hat"]);gearRows(g);render();snap()});
+$("reset").addEventListener("click",()=>{snap();put(EX);render();snap()});
+// export / import
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const clean=n=>(n||"").trim().replace(/[^A-Za-z0-9_-]/g,"")||"character";
+const ddmm=()=>{const d=new Date();return String(d.getDate()).padStart(2,"0")+String(d.getMonth()+1).padStart(2,"0")};
+const nKey=()=>"hpwash_n_"+clean($("charName").value)+"_"+ddmm();
+const fname=()=>`${clean($("charName").value)}_${ddmm()}_${(+ls.get(nKey())||0)+1}.json`;
+const updFn=()=>{$("fnPrev").textContent=fname()};
+const payload=()=>JSON.stringify({app:"hp-washing-planner",version:1,character:$("charName").value.trim(),exported:new Date().toString(),setup:get()},null,2);
+const done=msg=>{ls.set(nKey(),String((+ls.get(nKey())||0)+1));ls.set("hpwash_name",$("charName").value.trim());$("expMsg").textContent=msg;updFn()};
+$("charName").value=ls.get("hpwash_name")||"";
+$("expBtn").addEventListener("click",()=>{const b=$("expBox");b.hidden=!b.hidden;updFn();if(!b.hidden)$("charName").focus()});
+$("xBtn").addEventListener("click",()=>{$("expBox").hidden=true});
+$("charName").addEventListener("input",()=>{ls.set("hpwash_name",$("charName").value.trim());updFn()});
+$("dlBtn").addEventListener("click",()=>{const f=fname();try{const u=URL.createObjectURL(new Blob([payload()],{type:"application/json"}));const a=document.createElement("a");a.href=u;a.download=f;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);done(`Saved ${f}. If no file appeared, use Copy JSON.`)}catch(e){$("expMsg").textContent="Download isn't allowed here. Use Copy JSON instead."}});
+$("cpBtn").addEventListener("click",async()=>{const f=fname();try{await navigator.clipboard.writeText(payload());done(`Copied the setup (${f}). Paste it into a .json file to keep it.`)}catch(e){$("expMsg").textContent="Copy was blocked by the browser."}});
+$("impBtn").addEventListener("click",()=>$("impFile").click());
+$("impFile").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{const o=JSON.parse(await f.text());const s=o.setup||o;if(!s||!s.cls||!D.wash[s.cls])throw 0;snap();put(Object.assign({},EX,s));if(o.character){$("charName").value=o.character;ls.set("hpwash_name",o.character)}render();snap();$("expMsg").textContent=`Loaded ${f.name}.`}catch(err){$("expBox").hidden=false;$("expMsg").textContent="That file isn't a setup exported from this planner."}});
+render();snap();ro.observe($("res"));
+}
+</script>
+</body></html>
