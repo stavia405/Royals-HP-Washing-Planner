@@ -89,10 +89,11 @@ details.sec[open]>summary h3::before{transform:rotate(90deg)}
 .sh>.sum{margin-left:auto;font:600 13px "Nunito Sans",sans-serif;color:var(--mute);letter-spacing:0;white-space:nowrap}
 .sh>.tipb{margin-left:auto}
 .sh>.sum~.tipb{margin-left:0}
-.tipb{position:relative;display:inline-flex}
+.tipb{position:static;display:inline-flex}
+.sh{position:relative}
 .tip{flex:none;white-space:nowrap;min-height:28px;padding:2px 10px;border-radius:999px;background:var(--or);color:#fff;border:0;font:800 13px Nunito,sans-serif}
 .tip:hover{border:0;filter:brightness(1.08)}
-.pop{position:absolute;right:0;top:34px;width:min(310px,80vw);z-index:20;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.18);font:400 14px/1.45 "Nunito Sans",sans-serif;letter-spacing:0;cursor:auto}
+.pop{position:absolute;left:0;right:0;top:calc(100% + 8px);width:auto;max-width:420px;margin-left:auto;z-index:20;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.18);font:400 14px/1.45 "Nunito Sans",sans-serif;letter-spacing:0;cursor:auto}
 .pop ul{margin:0;padding-left:1.1em}.pop li{margin:5px 0}
 details.sec2{border-top:1px solid var(--line);margin-top:10px}
 details.sec2>summary{cursor:pointer;font:800 19px Nunito,sans-serif;padding:12px 0}
@@ -436,14 +437,12 @@ function more(p){
   // easy wins, grouped by the form section they belong to
   const T2={int:[],gear:[],quest:[]},tip=(k,h)=>{T2[k].push(h);T.push(h)};
   const best=p.tsw.filter(x=>x[1]===0).sort((a,b)=>a[2]-b[2]||a[0]-b[0])[0],mine=p.tsw.find(x=>x[0]===s.tint);
-  if(!p.mage&&p.washes>0&&best&&mine&&best[0]!==s.tint&&best[2]<(mine[1]>0?Infinity:mine[2]))tip("int",`<b>Raise base INT to ${best[0]} instead of ${s.tint}.</b> It's the cheapest target that still works: ${fmt(best[2])} APRs for MP washing + INT reset${mine[1]>0?", and your current target doesn't reach the goal":` vs ${fmt(mine[2])} (saves ${mes((mine[2]-best[2])*s.price)})`}. Fewer AP in INT also means more in your main stat while leveling.`);
-  if(p.mage){}else if(p.washes>0&&p.earliest!==null&&p.earliest<s.gstop)tip("gear",`<b>Take INT gear off at level ${p.earliest}</b> instead of ${s.gstop}. You still need no MP washing and get ${s.gstop-p.earliest} more levels in main-stat gear.`);
-  else if(p.washes>0&&M.washRes>0&&p.earliest!==null)tip("gear",`<b>Keep INT gear on until level ${p.earliest}</b> and you won't need MP washing at all, saving ${fmt(M.washRes)} APRs (${mes(M.washRes*s.price)}).`);
+  if(!p.mage&&p.washes>0&&best&&mine&&best[0]!==s.tint&&best[2]<(mine[1]>0?Infinity:mine[2]))tip("int",`<b>Raise base INT to ${best[0]} instead of ${s.tint}.</b> It's the cheapest target that still works: ${fmt(best[2])} APRs for MP washing + INT reset${mine[1]>0?", and your current target doesn't reach the goal":` vs ${fmt(mine[2])} (saves ${mes((mine[2]-best[2])*s.price)})`}.`);
+  if(!p.mage&&p.washes>0&&M.washRes>0&&p.earliest!==null)tip("gear",`<b>Keep INT gear on until level ${p.earliest}</b> and you won't need MP washing at all, saving ${fmt(M.washRes)} APRs (${mes(M.washRes*s.price)}).`);
   const Lx=Math.max(s.cur,M.reach||s.cur),bx=Lx===s.cur?s.int:M.bi[M.lv.indexOf(Lx)],tot=Math.floor(bx*(Lx>=s.mwlv?s.mw:1)+s.G[Lx]),rem=tot%10,lvLeft=Math.max(0,Math.min(s.gstop,s.tgt)-Lx);
-  if(lvLeft>0&&rem>0&&s.G[Lx]>=rem)tip("gear",`${Lx===s.cur?"Right now":"At level "+Lx} you have ${tot} total INT. Only every full 10 counts, so ${rem} of it adds no MP. You can drop ${rem} INT of gear for free.`);
-  if(lvLeft>0&&(M.washRes>0||p.short>0)){const add=10-rem,X=sim(s,{stop:s.gstop,tint:s.tint,mode:s.mwm,start:s.mws,need:p.mpNeed,extra:add,extraFrom:Lx}),dMP=X.mpT-X.washMP-(M.mpT-M.washMP),sv=M.washRes-X.washRes,ds=p.short-X.short;if(sv>0||ds>0)tip("gear",`${add} more INT ${Lx===s.cur?"now":"from level "+Lx} (${tot} → ${tot+add}) gives +1 MP every level, ${fmt(dMP)} MP by level ${Math.min(s.gstop,s.tgt)}. `+(sv>0?`That cuts MP washing by ${sv/5} level${sv===5?"":"s"} (${fmt(sv)} APRs, ${mes(sv*s.price)}).`:`That shrinks your MP gap by ${fmt(ds)}.`))}
-  if(p.quest>0&&p.washes>0){const sv=Math.floor(p.quest/(p.thief&&p.fw?22:W.hpGain));tip("quest",`Your quest HP (${fmt(p.quest)}) saves ${fmt(sv)} APRs, about ${mes(sv*s.price)} saved.`)}
-  const ex=D.elixir[s.cls];if(ex&&p.washes>0&&s.tgt>=120)tip("quest",`Elixir of Life is free HP while you're under ${fmt(ex)}: each ~35 HP completion is worth about ${(35/(p.thief&&p.fw?22:W.hpGain)).toFixed(2)} of an APR.`);
+  if(lvLeft>0&&(M.washRes>0||p.short>0)){const add=10-rem,X=sim(s,{stop:s.gstop,tint:s.tint,mode:s.mwm,start:s.mws,need:p.mpNeed,extra:add,extraFrom:Lx}),dMP=X.mpT-X.washMP-(M.mpT-M.washMP),sv=M.washRes-X.washRes,ds=p.short-X.short;if(sv>0||ds>0)tip("gear",`<b>${add} more INT ${Lx===s.cur?"now":"from level "+Lx}</b> (${tot} → ${tot+add}). INT only adds MP in full steps of 10${rem?`, so the ${rem} past ${tot-rem} does nothing yet`:""}. Reaching ${tot+add} gives +1 MP every level, ${fmt(dMP)} MP by level ${Math.min(s.gstop,s.tgt)}. `+(sv>0?`That cuts MP washing by ${sv/5} level${sv===5?"":"s"} (${fmt(sv)} APRs, ${mes(sv*s.price)}).`:`That shrinks your MP gap by ${fmt(ds)}.`))}
+  if(p.quest>0&&p.washes>0){const sv=Math.floor(p.quest/(p.thief&&p.fw?22:W.hpGain));tip("quest",`<b>Quests essentially save you ${fmt(sv)} APRs</b> (${mes(sv*s.price)}): the ticked ones add ${fmt(p.quest)} HP you'd otherwise wash for.`)}
+  const ex=D.elixir[s.cls];if(ex&&p.washes>0&&s.tgt>=120)tip("quest",`Elixir of Life adds HP while you're under ${fmt(ex)}: each ~35 HP completion is worth about ${(35/(p.thief&&p.fw?22:W.hpGain)).toFixed(2)} of an APR.`);
   if(s.mw===1&&(p.short>0||M.washRes>0)){const cv=sim(Object.assign({},s,{mw:1.1}),{stop:s.gstop,tint:s.tint,mode:"off",need:p.mpNeed});const nw=sim(s,{stop:s.gstop,tint:s.tint,mode:"off",need:p.mpNeed});const g=cv.mpT-nw.mpT;if(g>0)tip("int",`Maple Warrior 20 from level ${s.mwlv} would add ${fmt(g)} MP by level ${s.tgt}.`)}
 
   const fg=p.steps.find(z=>z[1]>0);
@@ -454,7 +453,7 @@ function more(p){
   const secs=Object.keys(T2).filter(k=>T2[k].length).map(k=>({int:"INT and MP",gear:"INT gear",quest:"quests"})[k]);
   const hint=T.length?`<p class="hint xo" style="margin:0 0 6px">${T.length} easy win${T.length>1?"s":""}: tap the orange "tips" badge next to ${secs.join(", ")} in the inputs.</p>`:"";
   const dd=(id,title,body)=>body?`<details class="sec2" id="${id}"${openD.has(id)?" open":""}><summary>${title}</summary>${body}</details>`:"";
-  $("more").innerHTML=`<div class="two"><div><h2 style="font-size:26px;margin:8px 0 10px">Plan</h2>${hint}<ol class="steps">${L.map(x=>`<li>${x}</li>`).join("")}</ol>${T.length?`<div class="gtips"><h3 style="font-size:20px;margin:18px 0 6px">Easy wins</h3><ul class="tips">${T.map(x=>`<li>${x}</li>`).join("")}</ul></div>`:""}</div><div>${gs}</div></div><div class="two"><div>${dd("dStop","When to take INT gear off",sw)}</div><div>${dd("dTint","Base INT target vs cost",ts)}</div></div>`;
+  $("more").innerHTML=`<div class="two"><div><h2 style="font-size:26px;margin:8px 0 10px">Plan</h2>${hint}<ol class="steps">${L.map(x=>`<li>${x}</li>`).join("")}</ol>${T.length?`<div class="gtips"><h3 style="font-size:20px;margin:18px 0 6px">Easy wins</h3><ul class="tips">${T.map(x=>`<li>${x}</li>`).join("")}</ul></div>`:""}</div><div>${gs}</div></div><div class="two"><div>${dd("dStop","How long you need INT gear",sw)}</div><div>${dd("dTint","Base INT target vs cost",ts)}</div></div>`;
   badges(T2)}
 function drawChart(){
   const svg=$("chart");if(!svg||!last)return;
