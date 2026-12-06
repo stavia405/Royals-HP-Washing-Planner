@@ -39,6 +39,20 @@ body.guided label.adv{border-radius:10px;padding:6px 8px}
 body.guided .gnote::before{content:"";display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 body.guided .tipb,body.guided .xo{display:none}
 body:not(.guided) .gtips{display:none}
+.optb{width:100%;margin:0 0 12px;background:var(--or);color:#fff;border:0;font-weight:800}
+.optp{margin:0 0 16px}
+#optR{width:100%;accent-color:var(--or);min-height:0;padding:0;margin:6px 0 0;touch-action:pan-y}
+.stops{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px;margin-top:4px}
+.stop{min-height:0;padding:6px 2px;font:600 12px/1.25 "Nunito Sans",sans-serif;color:var(--mute);background:transparent;border:1px solid transparent;border-radius:8px;text-align:center}
+.stop b{display:block;font:800 14px Nunito,sans-serif;color:var(--ink)}
+.stop.on{border-color:var(--or);background:color-mix(in srgb,var(--or) 12%,transparent)}
+.sl{display:flex;justify-content:space-between}.sl{display:flex;align-items:center;gap:10px;font:700 13px Nunito,sans-serif;color:var(--mute)}.sl input{flex:1;accent-color:var(--or);min-height:0;padding:0}
+.optpt{margin:10px 0 6px}.optrow{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font:600 15px "Nunito Sans",sans-serif;text-transform:none;letter-spacing:0;color:var(--ink)}
+.optrow input{width:20px;height:20px;min-height:0;margin:0;accent-color:var(--or)}.optrow .ov{margin-left:auto;font-variant-numeric:tabular-nums}
+.gonly{display:none}body.guided .gonly{display:block}
+label.bad,body.guided label.adv.bad{border:2px solid var(--bad);border-radius:10px;padding:6px 8px;color:var(--bad)}
+label.bad input{border-color:var(--bad)}
+.lvwarn{border:2px solid var(--bad);border-radius:10px;padding:8px 10px;color:var(--bad);font-weight:700;font-size:14px;margin:0 0 10px}
 </style></head><body>
 
 <style>
@@ -173,12 +187,13 @@ button:hover{border-color:var(--or)}
 <label>MP now (gear off)<input id="mp" type="number" min="1" inputmode="numeric"><small class="gh">Same as HP: gear off, read your stat window.</small></label>
 </div>
 <h3 class="sh">INT and MP<span class="tipb" data-sec="int"></span></h3>
+<p class="lvwarn" id="lvWarn" hidden></p>
 <p class="hint" id="mageBox" hidden>Mages keep their INT: the planner raises base INT 5 a level (all AP into INT), counts INT gear the whole way and never resets INT. −MP +HP is counted at 20 MP, which needs MaxMP Increase at 0 (10 SP Resets).</p>
 <div class="f">
 <label>Base INT now<input id="int" type="number" min="4" inputmode="numeric"><small class="gh">Your INT with INT gear taken off. Every character starts at 4.</small></label>
 <label>Raise base INT to<input id="tint" type="number" min="4" inputmode="numeric"><small class="gh">How high to raise INT while leveling. More INT means more MP every level, but more APRs to reset later. The tips show the cheapest target.</small></label>
 <label>Wear INT gear until level<input id="gstop" type="number" min="1" max="200" inputmode="numeric"><small class="gh">INT gear only adds MP when you level up wearing it. After this level you switch to main-stat gear.</small></label>
-<label class="adv">Reset base INT to 4 at level<input id="ireset" type="number" min="0" max="201" inputmode="numeric" placeholder="never"><small class="gh">When you're done gaining MP, APR base INT back to 4 into your main stat (base INT − 4 APRs). Leave empty to never reset.</small></label>
+<label class="adv">Reset base INT to 4 at level<input id="ireset" type="number" min="0" max="201" inputmode="numeric" placeholder="never"><small class="gh">When you're done gaining MP, APR base INT back to 4 into your main stat (base INT − 4 APRs). Leave empty to reset right after your goal level.</small></label>
 <label class="adv">Maple Warrior<select id="mw"><option value="1">None</option><option value="1.05">MW 10 (+5%)</option><option value="1.1">MW 20 (+10%)</option></select><small class="gh">The sheet counts Maple Warrior's INT boost toward your MP gains.</small></label>
 <label class="adv">MW from level<input id="mwlv" type="number" min="1" max="200" inputmode="numeric"><small class="gh">The level you get Maple Warrior from.</small></label>
 <label class="adv">MP washing<select id="mwm"><option value="auto">Auto (cheapest)</option><option value="from">From a set level</option><option value="off">Off</option></select><small class="gh">Only needed if leveling MP isn't enough. Auto picks the latest start that still reaches the goal.</small></label>
@@ -208,6 +223,8 @@ button:hover{border-color:var(--or)}
 <label class="adv">APR price (millions of mesos)<input id="price" type="number" min="0" step="0.5" inputmode="decimal"><small class="gh">Check the current market price.</small></label>
 <p class="hint">Edit to the current market price.</p>
 </form>
+<div class="optw"><button type="button" id="optBtn" class="optb">⚡ Find the best setup</button>
+<div class="panel optp" id="optBox" hidden><h3 style="margin:0 0 6px">Best setup for your HP goal</h3><p class="hint gonly" style="margin:0 0 8px">Each stop is a level you could reach your goal by, from the earliest possible to 200, with the cheapest base INT target for it. Later usually costs fewer APRs. Your INT reset and INT gear levels stay as you set them, unless a stop comes before them.</p><div id="optUI"></div></div></div>
 <div class="res" id="res"></div>
 </div></div></section>
 
@@ -254,24 +271,17 @@ th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white
 th:first-child,td:first-child{text-align:left}
 th{font-weight:700;color:var(--mute)}
 tr.me td{background:color-mix(in srgb,var(--or) 16%,transparent);font-weight:700}
-.src h2{font-size:24px;margin-bottom:10px}
+.faq h2{font-size:24px;margin-bottom:6px}.faq li{font-size:15px;margin:6px 0}.faq .scroll{margin-top:8px}
 .src p,.src li{font-size:15px}
 a{color:var(--mp)}
 </style>
-<section class="band" style="background:var(--panel)"><div class="wrap src">
-<div><h2>Per-class washing numbers</h2>
-<div class="scroll"><table><thead><tr><th>Class</th><th>HP per APR</th><th>MP per APR</th><th>Min MP</th><th>MP-wash deficit</th></tr></thead><tbody id="ctab"></tbody></table></div>
-<p class="hint">Each −MP +HP APR moves one point from MP to HP. MP-wash gain per fresh AP is ⌊base INT ÷ 10⌋ minus the deficit.</p></div>
-<div><h2>Where the numbers come from</h2>
-<ul>
-<li>Every table (natural HP and MP per level, minimum MP, HP per APR, MP lost per APR, job-advance HP, quest HP, Elixir threshold) is copied from the <a href="https://royals.ms/forum/threads/hp-washing-calculator.111127/">HP Washing Calculator</a> sheet, the version fixed in 2025.</li>
-<li>MP from INT each level is ⌊(base INT × MW + gear INT) ÷ 10⌋, the same formula the sheet uses. Gear INT per level is the best item per slot you can equip at that level, plus your top 4 rings, as in the sheet's Int Gear tab.</li>
-<li>Mechanics (shared HP/MP pool, minimum MP blocking −MP, adding to HP from level 30, thieves gaining more HP from fresh AP) follow <a href="https://royals.ms/forum/threads/hp-washing-for-dummies.224894/">HP Washing for Dummies</a>.</li>
-<li>Mages follow <a href="https://royals.ms/forum/threads/washing-for-mages.219628/">Washing for Mages</a>: 15 HP for 20 MP per −MP +HP with MaxMP Increase at 0, no INT reset, MP washing back into INT. The guide's delayed MP washing bonus isn't counted.</li>
-<li>On top of the sheet: job advances add MP (bowmen, thieves and pirates +175 at 2nd, 3rd and 4th job; mages +125 at 1st and +475 at each later job; Paladins and Dark Knights +125 at 2nd job, which gives them no HP), and Buccaneers get 40 HP per −MP +HP. These come from the stat tables in <a href="https://royals.ms/forum/threads/hp-washing-for-dummies.224894/">HP Washing for Dummies</a>; job advance HP follows <a href="https://royals.ms/forum/threads/update-54-05-07-2018.123721/">Update 54</a>.</li>
-<li>Thief washing follows the sheet: each fresh AP into HP is 22 HP plus one APR −MP, and −MP +HP only covers what fresh AP can't. Fresh AP counts on levels where base INT is already at your target (or after the INT reset) and you're not MP washing, from level 30 when adding to HP opens.</li>
-<li>MP washing follows the sheet: each washed level is 5 APRs and gives 5 × (⌊base INT ÷ 10⌋ − deficit) MP. Base INT rises 5 a level while you raise it, +5 at 3rd and 4th job, using the sheet's beginner-level table below level 7. Auto picks the latest start level that still covers the MP you need.</li><li>Not modelled: the Improved MaxHP/MaxMP skill-reset trick.</li>
-</ul></div>
+<section class="band" style="background:var(--panel)"><div class="wrap faq">
+<h2>Help and FAQ</h2>
+<details class="sec2"><summary>How is my plan calculated?</summary><ul><li>MP from INT each level is ⌊(base INT × MW + gear INT) ÷ 10⌋, the same formula the sheet uses. Gear INT per level is the best item per slot you can equip at that level, plus your top 4 rings, as in the sheet's Int Gear tab.</li><li>MP washing follows the sheet: each washed level is 5 APRs and gives 5 × (⌊base INT ÷ 10⌋ − deficit) MP. Base INT rises 5 a level while you raise it, +5 at 3rd and 4th job, using the sheet's beginner-level table below level 7. Auto picks the latest start level that still covers the MP you need.</li><li>Thief washing follows the sheet: each fresh AP into HP is 22 HP plus one APR −MP, and −MP +HP only covers what fresh AP can't. Fresh AP counts on levels where base INT is already at your target (or after the INT reset) and you're not MP washing, from level 30 when adding to HP opens.</li><li>Mages follow <a href="https://royals.ms/forum/threads/washing-for-mages.219628/">Washing for Mages</a>: 15 HP for 20 MP per −MP +HP with MaxMP Increase at 0, no INT reset, MP washing back into INT. The guide's delayed MP washing bonus isn't counted.</li></ul></details>
+<details class="sec2"><summary>Where do the numbers come from?</summary><ul><li>Every table (natural HP and MP per level, minimum MP, HP per APR, MP lost per APR, job-advance HP, quest HP, Elixir threshold) is copied from the <a href="https://royals.ms/forum/threads/hp-washing-calculator.111127/">HP Washing Calculator</a> sheet, the version fixed in 2025.</li><li>On top of the sheet: job advances add MP (bowmen, thieves and pirates +175 at 2nd, 3rd and 4th job; mages +125 at 1st and +475 at each later job; Paladins and Dark Knights +125 at 2nd job, which gives them no HP), and Buccaneers get 40 HP per −MP +HP. These come from the stat tables in <a href="https://royals.ms/forum/threads/hp-washing-for-dummies.224894/">HP Washing for Dummies</a>; job advance HP follows <a href="https://royals.ms/forum/threads/update-54-05-07-2018.123721/">Update 54</a>.</li><li>Mechanics (shared HP/MP pool, minimum MP blocking −MP, adding to HP from level 30, thieves gaining more HP from fresh AP) follow <a href="https://royals.ms/forum/threads/hp-washing-for-dummies.224894/">HP Washing for Dummies</a>.</li></ul></details>
+<details class="sec2"><summary>What does each class get per APR?</summary><div class="scroll"><table><thead><tr><th>Class</th><th>HP per APR</th><th>MP per APR</th><th>Min MP</th><th>MP-wash deficit</th></tr></thead><tbody id="ctab"></tbody></table></div>
+<p class="hint">Each −MP +HP APR moves one point from MP to HP. MP-wash gain per fresh AP is ⌊base INT ÷ 10⌋ minus the deficit.</p></details>
+<details class="sec2"><summary>What isn't counted?</summary><ul><li>Random ranges: HP and MP gains use the average, so real results can drift a few percent either way.</li><li>The mage guide's delayed MP washing bonus.</li></ul></details>
 </div></section>
 <p class="credit">Based on the <a href="https://royals.ms/forum/threads/hp-washing-calculator.111127/">HP Washing Calculator</a> by Shiyui, and <a href="https://royals.ms/forum/threads/hp-washing-for-dummies.224894/">HP Washing for Dummies</a> and <a href="https://royals.ms/forum/threads/washing-for-mages.219628/">Washing for Mages</a> by Sylafia.<br>Icon: <a href="https://www.svgrepo.com/collection/hand-washing-vectors/">Hand Washing Vectors</a> by <a href="https://www.svgrepo.com/author/Arana%20Graphics/">Arana Graphics</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY</a>, recolored with a background added.</p>
 
@@ -325,10 +335,10 @@ function sim(s,o){
   else if(o.mode==="auto"&&short0>0){si=0;for(let i=n-1;i>=0;i--){if(suf[i]>=short0){si=i;break}}}
   const curve=[s.mp];let mp=s.mp,wl=0,first=null,lastW=null;
   for(let i=0;i<n;i++){mp+=d[i];if(i>=si&&w[i]>0){fr[i]=false;mp+=w[i];wl++;if(first===null)first=lv[i];lastW=lv[i]}curve.push(mp)}
-  const intRes=rs&&rs<=s.tgt?Math.max(0,pre-4):0;
+  const intRes=s.cls==="Magician"?0:Math.max(0,pre-4);
   return {fresh:5*fr.filter(Boolean).length,curve,mpT:mp,short:Math.max(0,o.need-mp),wl,washRes:5*wl,washMP:mp-mpNo,first,lastW,intRes,reach,tcap,bi,lv,maxGain:suf[0]}}
 
-function plan(r){
+function plan(r,lite){
   const s={cls:r.cls,cur:Math.min(200,Math.max(1,num(r.cur,1)|0)),hp:num(r.hp,50),mp:num(r.mp,5),goal:num(r.goal,0),eqhp:num(r.eqhp,0),int:Math.max(4,num(r.int,4)),gstop:num(r.gstop,200),ireset:r.ireset===""?0:num(r.ireset,0),mw:num(r.mw,1),mwlv:num(r.mwlv,201),mwm:r.mwm||"auto",mws:num(r.mws,120),j3:num(r.j3,70),j4:num(r.j4,120),elix:num(r.elix,0),price:num(r.price,0),water:r.water,qs:r.qs,gear:r.gear};
   s.tint=Math.max(4,num(r.tint,s.int));
   s.tgt=Math.min(200,Math.max(s.cur,num(r.tgt,200)|0));
@@ -349,6 +359,7 @@ function plan(r){
   const O=(x)=>Object.assign({stop:s.gstop,tint:s.tint,mode:s.mwm,start:s.mws,need:mpNeed},x||{});
   for(let k=0;k<6;k++){M=sim(s,O());const [a,b]=split(M.fresh);const nn=minT+(a+b)*W.mpLoss;fw=a;xw=b;if(nn===mpNeed)break;mpNeed=nn}
   const washes=fw+xw,freeAP=thief?M.fresh:0;
+  if(lite)return {resets:washes+M.washRes+M.intRes,short:M.short,tgt:s.tgt};
   const hpFor=n=>thief?Math.min(n,freeAP)*22+Math.max(0,n-freeAP)*W.hpGain:n*W.hpGain;
   const curve=M.curve,mpT=M.mpT,short=M.short;
   const canWash=Math.max(0,Math.floor((mpT-minT)/W.mpLoss));
@@ -378,9 +389,12 @@ document.addEventListener("click",e=>{
 });
 
 function render(){
+  if(optKey&&JSON.stringify(get())!==optKey){$("optBox").hidden=true;optKey=null}
   const r=get();try{localStorage.setItem("hpwash",JSON.stringify(r))}catch(e){}
   const p=plan(r),s=p.s,M=p.M;last=p;
-  ["tint","ireset","gstop"].forEach(k=>$(k).closest("label").hidden=p.mage);$("mageBox").hidden=!p.mage;
+  ["tint","ireset","gstop"].forEach(k=>$(k).closest("label").hidden=p.mage);
+  {const bi=!p.mage&&s.ireset>s.tgt,bg=!p.mage&&s.gstop>s.tgt&&s.gstop<200;$("ireset").closest("label").classList.toggle("bad",bi);$("gstop").closest("label").classList.toggle("bad",bg);
+   const n=$("lvWarn");n.hidden=!(bi||bg);if(bi||bg)n.textContent=`Your goal level (${s.tgt}) comes before ${[bg?`taking INT gear off (${s.gstop})`:"",bi?`your INT reset (${s.ireset})`:""].filter(Boolean).join(" and ")}. Set ${bi&&bg?"them":"it"} to your goal level or earlier.`}$("mageBox").hidden=!p.mage;
   
   const gn=s.gear.filter(g=>g[1]>0).length;$("gearSum").textContent=gn?`${gn} item${gn>1?"s":""} · ${Math.max(...s.G.slice(1))} INT`:"none";
   $("questSum").textContent=(p.adv+p.quest)?`+${fmt(p.adv+p.quest)} HP`:"none";
@@ -422,7 +436,7 @@ function more(p){
   if(M.wl){const raising=M.reach&&M.first<=M.reach;
     const g=M.bi[M.lv.indexOf(M.first)];
     L.push(p.mage?`Levels ${M.first}–${M.lastW}: after each level up, put all 5 AP into MP, then use 5 APRs −MP +INT. That's ${5*Math.max(0,Math.floor(g/10)-def)} MP a level at base INT ${g}, ${fmt(M.washRes)} APRs in total.<small class="why">The mage guide's delayed version keeps AP in MP for about 10 levels, sets MaxMP Increase to 0, then APRs it all back into INT for an extra 10 MP per APR. The planner doesn't count that bonus.</small>`:`Levels ${M.first}–${M.lastW}: after each level up, put all 5 AP into MP, then use 5 APRs −MP +${raising?"INT (until the target), then −MP +your main stat":"your main stat"}. That's ${5*Math.max(0,Math.floor(g/10)-def)} MP a level at base INT ${g}, ${fmt(M.washRes)} APRs in total.<small class="why">Why: leveling MP alone won't cover your goal, and MP washing adds MP every level on top.</small>`)}
-  if(M.intRes)L.push(`At level ${s.ireset}: ${M.intRes} APRs −INT +your main stat.<small class="why">Why: once you're done gaining MP, those INT points do nothing, so they go back into your main stat.</small>`);
+  if(M.intRes)L.push(`${s.ireset&&s.ireset<=s.tgt&&s.ireset>s.cur?`At level ${s.ireset}`:`After level ${s.tgt}`}: ${M.intRes} APRs −INT +your main stat.<small class="why">Why: once you're done gaining MP, those INT points do nothing, so they go back into your main stat.</small>`);
   if(s.cur<30)L.push(`Adding AP to HP opens at level 30.`);
   else L.push(`Right now you have MP room for <b class="n">${fmt(p.nowWash)}</b> ${p.thief?"−MP":"−MP +HP"} APRs (MP ${fmt(s.mp)}, minimum ${fmt(p.MN[s.cur-1])}).<small class="why">Why the minimum: you can't reset MP below the minimum MP for your class and level.</small>`);
   if(p.need>0&&p.short===0)L.push(p.thief?`Each level-up, put your fresh AP into HP, then APR −MP +LUK/DEX for each one (${fmt(p.fw)} in total)${p.xw?`, plus ${fmt(p.xw)} −MP +HP because fresh AP alone won't cover it`:""}. Don't use −MP +HP while you still have fresh AP coming. ${p.from>s.cur?`From level ${p.from} you have the MP for all of it; before that, do the −MP part as MP comes in, keeping MP above the minimum.`:"You already have the MP for it, just keep MP above the minimum."}`:`From level ${p.from}: ${fmt(p.washes)} APRs −MP +HP. You can also wash bit by bit as MP comes in, as long as MP stays above the minimum.<small class="why">Why: each −MP +HP gives ${W.hpGain} HP and takes ${W.mpLoss} MP, so the spare MP has to be there first.</small>`);
@@ -443,6 +457,7 @@ function more(p){
   if(!p.mage&&p.washes>0&&M.washRes>0&&p.earliest!==null)tip("gear",`<b>Keep INT gear on until level ${p.earliest}</b> and you won't need MP washing at all, saving ${fmt(M.washRes)} APRs (${mes(M.washRes*s.price)}).`);
   const Lx=Math.max(s.cur,M.reach||s.cur),bx=Lx===s.cur?s.int:M.bi[M.lv.indexOf(Lx)],tot=Math.floor(bx*(Lx>=s.mwlv?s.mw:1)+s.G[Lx]),rem=tot%10,lvLeft=Math.max(0,Math.min(s.gstop,s.tgt)-Lx);
   if(lvLeft>0&&(M.washRes>0||p.short>0)){const add=10-rem,X=sim(s,{stop:s.gstop,tint:s.tint,mode:s.mwm,start:s.mws,need:p.mpNeed,extra:add,extraFrom:Lx}),dMP=X.mpT-X.washMP-(M.mpT-M.washMP),sv=M.washRes-X.washRes,ds=p.short-X.short;if(sv>0||ds>0)tip("gear",`<b>${add} more INT ${Lx===s.cur?"now":"from level "+Lx}</b> (${tot} → ${tot+add}). INT only adds MP in full steps of 10${rem?`, so the ${rem} past ${tot-rem} does nothing yet`:""}. Reaching ${tot+add} gives +1 MP every level, ${fmt(dMP)} MP by level ${Math.min(s.gstop,s.tgt)}. `+(sv>0?`That cuts MP washing by ${sv/5} level${sv===5?"":"s"} (${fmt(sv)} APRs, ${mes(sv*s.price)}).`:`That shrinks your MP gap by ${fmt(ds)}.`))}
+  if(!p.mage&&p.washes>0&&s.tgt>s.cur){const K=Math.min(145,s.tgt),r1=Object.assign({},get());if((s.ireset&&s.ireset<K)||s.gstop<K){r1.ireset=Math.max(s.ireset||0,K);r1.gstop=Math.max(s.gstop,K);const x=plan(r1,true);if(x.short===0&&(p.short>0||x.resets<p.resets))tip("int",`<b>Keep INT and INT gear until level ${K}</b> instead of ${Math.min(s.ireset||s.tgt,s.gstop)}: ${p.short>0?`that reaches your goal (${fmt(x.resets)} APRs)`:`saves ${fmt(p.resets-x.resets)} APRs (${mes((p.resets-x.resets)*s.price)})`}.`)}}
   if(p.quest>0&&p.washes>0){const sv=Math.floor(p.quest/(p.thief&&p.fw?22:W.hpGain));tip("quest",`<b>Quests essentially save you ${fmt(sv)} APRs</b> (${mes(sv*s.price)}): the ticked ones add ${fmt(p.quest)} HP you'd otherwise wash for.`)}
   const ex=D.elixir[s.cls];if(ex&&p.washes>0&&s.tgt>=120)tip("quest",`Elixir of Life adds HP while you're under ${fmt(ex)}: each ~35 HP completion is worth about ${(35/(p.thief&&p.fw?22:W.hpGain)).toFixed(2)} of an APR.`);
   if(s.mw===1&&(p.short>0||M.washRes>0)){const cv=sim(Object.assign({},s,{mw:1.1}),{stop:s.gstop,tint:s.tint,mode:"off",need:p.mpNeed});const nw=sim(s,{stop:s.gstop,tint:s.tint,mode:"off",need:p.mpNeed});const g=cv.mpT-nw.mpT;if(g>0)tip("int",`Maple Warrior 20 from level ${s.mwlv} would add ${fmt(g)} MP by level ${s.tgt}.`)}
@@ -451,11 +466,11 @@ function more(p){
   const rows=p.sweep.filter(x=>((x[0]%10===0)||x[0]===p.earliest||x[0]===s.gstop)&&x[0]>=(fg?fg[0]:s.tgt)&&(p.earliest===null||x[0]<=p.earliest+10||x[0]===s.gstop));
   const sw=!p.mage&&p.washes>0&&rows.length>1&&rows.some(x=>x[2]>0||x[1]>0)?`<p class="hint" style="margin:0 0 8px">With MP washing on Auto and base INT target ${s.tint}.</p><div class="scroll"><table class="sw"><thead><tr><th>INT gear off after lv</th><th>MP washing from</th><th>APRs for MP washing</th><th>Extra cost</th></tr></thead><tbody>${rows.map(x=>`<tr class="${x[0]===p.earliest?"me":""}"><td>${x[0]}${x[0]===p.earliest?" (no MP washing needed)":x[0]===s.gstop?" (your setting)":""}</td><td class="n">${x[1]>0?"can't reach goal":x[3]?"lv "+x[3]:"not needed"}</td><td class="n">${x[1]>0?"n/a":fmt(x[2])}</td><td class="n">${x[1]>0?"n/a":mes(x[2]*s.price)}</td></tr>`).join("")}</tbody></table></div>`:"";
   const ts=!p.mage&&p.washes>0&&p.tsw.length>1?`<div class="scroll"><table class="sw"><thead><tr><th>Raise base INT to</th><th>APRs for MP washing</th><th>APRs to reset INT</th><th>Total cost</th></tr></thead><tbody>${p.tsw.filter(x=>x[0]<=Math.max(s.tint,best?best[0]:0)+30).map(x=>`<tr class="${best&&x[0]===best[0]?"me":""}"><td>${x[0]}${best&&x[0]===best[0]?" (cheapest)":x[0]===s.tint?" (your setting)":""}</td><td class="n">${x[1]>0?"can't reach goal":fmt(x[3])}</td><td class="n">${x[1]>0?"":fmt(x[4])}</td><td class="n">${x[1]>0?"n/a":mes(x[2]*s.price)}</td></tr>`).join("")}</tbody></table></div>`:"";
-  const gs=p.steps.length?`<h3 style="font-size:20px;margin:22px 0 8px">INT from gear by level</h3><div class="chips">${p.steps.map(([l,g])=>`<span><b>lv ${l}</b> ${g} INT${l>s.gstop?" (off)":""}</span>`).join("")}</div><p class="hint">${p.mage?"Mages keep their INT gear on, so it counts every level.":`Gear INT stops counting after level ${s.gstop}.`}</p>`:"";
+  const gs=p.steps.length?`<div class="chips">${p.steps.map(([l,g])=>`<span><b>lv ${l}</b> ${g} INT${l>s.gstop?" (off)":""}</span>`).join("")}</div><p class="hint">${p.mage?"Mages keep their INT gear on, so it counts every level.":(s.gstop>=s.tgt?`You keep INT gear on past your goal level, so it counts every level up to ${s.tgt}.`:`Gear INT stops counting after level ${s.gstop}.`)}</p>`:"";
   const secs=Object.keys(T2).filter(k=>T2[k].length).map(k=>({int:"INT and MP",gear:"INT gear",quest:"quests"})[k]);
   const hint=T.length?`<p class="hint xo" style="margin:0 0 6px">${T.length} easy win${T.length>1?"s":""}: tap the orange "tips" badge next to ${secs.join(", ")} in the inputs.</p>`:"";
   const dd=(id,title,body)=>body?`<details class="sec2" id="${id}"${openD.has(id)?" open":""}><summary>${title}</summary>${body}</details>`:"";
-  $("more").innerHTML=`<div class="two"><div><h2 style="font-size:26px;margin:8px 0 10px">Plan</h2>${hint}<ol class="steps">${L.map(x=>`<li>${x}</li>`).join("")}</ol>${T.length?`<div class="gtips"><h3 style="font-size:20px;margin:18px 0 6px">Easy wins</h3><ul class="tips">${T.map(x=>`<li>${x}</li>`).join("")}</ul></div>`:""}</div><div>${gs}</div></div><div class="two"><div>${dd("dStop","How long you need INT gear",sw)}</div><div>${dd("dTint","Base INT target vs cost",ts)}</div></div>`;
+  $("more").innerHTML=`<div class="two"><div><h2 style="font-size:26px;margin:8px 0 10px">Plan</h2>${hint}<ol class="steps">${L.map(x=>`<li>${x}</li>`).join("")}</ol></div><div>${T.length?`<div class="gtips"><h2 style="font-size:26px;margin:8px 0 10px">Easy wins</h2><ul class="tips">${T.map(x=>`<li>${x}</li>`).join("")}</ul></div>`:""}</div></div><div class="two"><div>${dd("dGearL","INT from gear by level",gs)}${dd("dStop","How long you need INT gear",sw)}</div><div>${dd("dTint","Base INT target vs cost",ts)}</div></div>`;
   badges(T2)}
 function drawChart(){
   const svg=$("chart");if(!svg||!last)return;
@@ -480,6 +495,45 @@ const ro=new ResizeObserver(drawChart);
 // undo / redo history of whole setups
 let hist=[],hi=-1,snapT=null;
 const updHist=()=>{$("undo").disabled=hi<=0;$("redo").disabled=hi>=hist.length-1};
+let optKey=null,optFr=[],optR0=null;
+const OPT_LAB={tgt:"HP goal by level",tint:"Raise base INT to",ireset:"Reset INT at level",gstop:"Keep INT gear on until level",mwm:"MP washing"};
+function optimize(r0){
+  const cur=Math.min(200,Math.max(1,num(r0.cur,1)|0)),mage=r0.cls==="Magician",sint=Math.max(4,num(r0.int,4)),U=Math.min(200,Math.max(cur,num(r0.tgt,200)|0));
+  const best=L=>{const cap=k=>{const v=num(r0[k],0);return v&&v>L?L:r0[k]};const mk=T=>Object.assign({},r0,{tgt:L,tint:T,mwm:"auto"},mage?{}:{ireset:cap("ireset"),gstop:cap("gstop")});let b=null;const ev=T=>{const x=plan(mk(T),true);if(x.short===0&&(!b||x.resets<b.cost))b={L,T,cost:x.resets}};
+    if(mage)ev(sint);else{for(let T=sint;T<=250;T+=5)ev(T);if(b){const c=b.T;for(let T=Math.max(sint,c-4);T<=c+4;T++)ev(T)}}return b};
+  let E=null;for(let L=Math.max(cur+1,10);L<=200;L++){if(best(L)){E=L;break}}
+  if(E===null)return [];
+  const lv=new Set([E,200]);if(U>=E)lv.add(U);
+  const r5=x=>Math.min(200,Math.max(E,Math.round(x/5)*5));
+  for(let k=1;lv.size<5&&k<12;k++){const gaps=[...lv].sort((a,b)=>a-b);let gi=0,gw=0;for(let q=1;q<gaps.length;q++)if(gaps[q]-gaps[q-1]>gw){gw=gaps[q]-gaps[q-1];gi=q}if(gw<10)break;lv.add(r5((gaps[gi]+gaps[gi-1])/2))}
+  return [...lv].sort((a,b)=>a-b).map(best).filter(Boolean)}
+let optI=0;
+function optChanges(p){const ch={mwm:"auto"};if(optR0.cls!=="Magician"){ch.tint=p.T;if(num(optR0.gstop,0)>p.L)ch.gstop=p.L;if(num(optR0.ireset,0)>p.L)ch.ireset=p.L}return Object.keys(ch).filter(k=>String(optR0[k])!==String(ch[k])).map(k=>[k,ch[k]])}
+function optBuild(i){const n=optFr.length;
+  $("optUI").innerHTML=`${n>1?`<input type="range" id="optR" min="0" max="${n-1}" step="1" value="${i}" aria-label="Earliest to cheapest"><div class="stops" style="--n:${n}">${optFr.map((p,k)=>`<button type="button" class="stop" data-i="${k}"><b>lv ${p.L}</b>${fmt(p.cost)} APRs</button>`).join("")}</div><div class="sl"><span>Earliest</span><span>Cheapest</span></div>`:""}<div id="optBody"></div>`;optShow(i)}
+function optShow(i){optI=i;const p=optFr[i],rows=optChanges(p),mine=String(p.L)===String(optR0.tgt);
+  document.querySelectorAll("#optUI .stop").forEach(b=>b.classList.toggle("on",+b.dataset.i===i));const r=$("optR");if(r&&+r.value!==i)r.value=i;
+  const fmtv=(k,v)=>k==="mwm"?({auto:"Auto",off:"Off",from:"From a set level"}[v]||v):v;
+  $("optBody").innerHTML=`<p class="optpt"><b>${fmt(p.cost)} APRs</b> to reach ${fmt(num(optR0.goal,0))} HP by <b>level ${p.L}</b>${mine?" (your goal level)":""}${optR0.cls!=="Magician"?`, raising base INT to <b>${p.T}</b>`:""}.</p>
+  ${!mine?`<label class="optrow"><input type="checkbox" checked disabled> ${OPT_LAB.tgt}<span class="ov">${esc(optR0.tgt)} → <b>${p.L}</b></span></label>`:""}
+  ${rows.map(([k,v])=>`<label class="optrow"><input type="checkbox" data-k="${k}" data-v="${v}" checked> ${OPT_LAB[k]}<span class="ov">${esc(fmtv(k,optR0[k]))} → <b>${esc(fmtv(k,v))}</b></span></label>`).join("")}
+  ${!rows.length&&mine?`<p class="hint">Your setup is already the cheapest for this level.</p>`:""}
+  <p class="hint" id="optTot"></p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${rows.length||!mine?`<button type="button" id="optApply">Apply${rows.length?" selected":""}</button>`:""}<button type="button" id="optX">Close</button></div>`;
+  optTotal()}
+function optSel(){const s=Object.assign({},optR0,{tgt:optFr[optI].L});document.querySelectorAll("#optUI input[data-k]").forEach(c=>{if(c.checked)s[c.dataset.k]=c.dataset.v});return s}
+function optTotal(){const el=$("optTot");if(!el)return;const now=plan(optR0,true),x=plan(optSel(),true);
+  const a=now.short>0?"can't reach your goal":`${fmt(now.resets)} APRs`,b=x.short>0?"doesn't reach your goal":`${fmt(x.resets)} APRs`;
+  el.innerHTML=`Now: ${a} by level ${now.tgt}. With these changes: <b>${b}</b> by level ${x.tgt}${now.short===0&&x.short===0&&now.resets>x.resets?`, saving ${mes((now.resets-x.resets)*num(optR0.price,0))}`:""}.`}
+$("optBtn").addEventListener("click",()=>{const box=$("optBox");if(!box.hidden){box.hidden=true;return}
+  box.hidden=false;$("optUI").innerHTML='<p class="hint">Searching levels and INT targets…</p>';
+  setTimeout(()=>{optR0=get();optKey=JSON.stringify(optR0);optFr=optimize(optR0);
+    if(!optFr.length){$("optUI").innerHTML=`<p class="hint">No setup reaches ${fmt(num(optR0.goal,0))} HP by level 200. Try a lower goal, or add INT gear or quests.</p><button type="button" id="optX">Close</button>`;return}
+    const tg=num(optR0.tgt,200);let k=optFr.findIndex(p=>p.L===tg);if(k<0)k=optFr.findIndex(p=>p.L>tg);if(k<0)k=optFr.length-1;optBuild(k)},30)});
+$("optUI").addEventListener("input",e=>{if(e.target.id==="optR")optShow(+e.target.value);else if(e.target.dataset.k)optTotal()});
+$("optUI").addEventListener("click",e=>{const st=e.target.closest(".stop");if(st){optShow(+st.dataset.i);return}
+  if(e.target.id==="optX")$("optBox").hidden=true;
+  if(e.target.id==="optApply"){snap();put(optSel());render();snap();optKey=null;$("optBox").hidden=true}});
 function snap(){clearTimeout(snapT);const j=JSON.stringify(get());if(j!==hist[hi]){hist=hist.slice(0,hi+1);hist.push(j);if(hist.length>100)hist.shift();hi=hist.length-1}updHist()}
 const snapLater=()=>{clearTimeout(snapT);snapT=setTimeout(snap,500)};
 function go(d){snap();const n=hi+d;if(n<0||n>=hist.length)return;hi=n;put(JSON.parse(hist[hi]));render();updHist()}
