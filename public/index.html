@@ -22,9 +22,10 @@ h1,h2,h3{font-family:Nunito,system-ui,sans-serif;line-height:1.05;letter-spacing
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .credit{margin:28px 0 8px;font-size:12px;color:var(--mute);text-align:center}.credit a{color:inherit}
 textarea{width:100%;box-sizing:border-box;margin-top:6px;font:13px ui-monospace,monospace;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);resize:vertical}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;height:44px;margin-right:4px}
+.seg{display:inline-flex;border:1.5px solid var(--or);border-radius:10px;overflow:hidden;height:44px;margin-right:4px}
 .seg button{border:0;border-radius:0;padding:0 14px;min-height:0;height:100%;background:transparent;color:var(--mute);font:800 14px Nunito,sans-serif}
-.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.seg button[aria-pressed="true"]{background:var(--or);color:#fff}
+@media(max-width:520px){.seg{flex-basis:100%;margin-right:0}.seg button{flex:1}}
 .gh,.why,.gx,.gnote,.gtips{display:none}
 .gh{font:400 13px/1.35 "Nunito Sans",sans-serif;color:var(--mute);margin-top:4px;letter-spacing:0;text-transform:none}
 body.guided .gh,body.guided .why{display:block}
@@ -57,6 +58,8 @@ body:not(.guided) .gtips{display:none}
 @media(max-width:700px){.howto{grid-template-columns:minmax(0,1fr)}}
 .expbox{margin:-8px 0 20px;max-width:560px}
 .expbox .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#fnPrev{overflow-wrap:anywhere;min-width:0}
+.expbox .f>*{min-width:0}
 .grid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:24px;align-items:start}
 @media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
@@ -73,7 +76,12 @@ input:focus,select:focus,button:focus{outline:3px solid color-mix(in srgb,var(--
 .qs .chk{font-size:14px}
 .hint{font-size:13px;color:var(--mute);margin:6px 0 0}
 details.sec{border-top:1px solid var(--line);margin-top:14px}
-details.sec>summary{display:block;list-style:none;cursor:pointer}
+details.sec>summary{display:block;list-style:none;cursor:pointer;padding:14px 2px 10px}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary h3{margin:0;flex-wrap:wrap;row-gap:6px;line-height:1.2}
+details.sec[open]>summary{margin-bottom:4px}
+.sh>.sum,.sh>.tipb{flex:none}
+.tip{padding:3px 12px}
 summary::-webkit-details-marker{display:none}
 details.sec>summary h3::before{content:"▸";display:inline-block;width:1em;color:var(--mute);transition:transform .15s}
 details.sec[open]>summary h3::before{transform:rotate(90deg)}
@@ -100,7 +108,7 @@ button:hover{border-color:var(--or)}
 <div class="top"><div><h1>HP Washing Planner <span>· MapleRoyals</span></h1>
 <p>Welcome! A planner based on the original HP Washing Calculator by Shiyui, brought to you by the Whiskers guild.</p></div>
 <div class="tools" role="toolbar" aria-label="Setup tools">
-<div class="seg" role="group" aria-label="Mode"><button type="button" id="mGuided">Guided</button><button type="button" id="mExpert">Expert</button></div>
+<div class="seg" role="group" aria-label="Mode"><button type="button" id="mGuided"><span aria-hidden="true">🐌</span> Guided</button><button type="button" id="mExpert"><span aria-hidden="true">🐇</span> Expert</button></div>
 <button type="button" class="ib" id="undo" title="Undo" aria-label="Undo"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
 <button type="button" class="ib" id="redo" title="Redo" aria-label="Redo"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
 <button type="button" class="ib" id="reset" title="Reset to example" aria-label="Reset to example"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
@@ -263,7 +271,7 @@ a{color:var(--mp)}
 <li>MP washing follows the sheet: each washed level is 5 APRs and gives 5 × (⌊base INT ÷ 10⌋ − deficit) MP. Base INT rises 5 a level while you raise it, +5 at 3rd and 4th job, using the sheet's beginner-level table below level 7. Auto picks the latest start level that still covers the MP you need.</li><li>Not modelled: the Improved MaxHP/MaxMP skill-reset trick.</li>
 </ul></div>
 </div></section>
-<p class="credit">Icon: <a href="https://www.svgrepo.com/collection/hand-washing-vectors/">Hand Washing Vectors</a> by <a href="https://www.svgrepo.com/author/Arana%20Graphics/">Arana Graphics</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY</a>, recolored with a background added.</p>
+<p class="credit">Based on the <a href="https://royals.ms/forum/threads/hp-washing-calculator.111127/">HP Washing Calculator</a> by Shiyui, and <a href="https://royals.ms/forum/threads/hp-washing-for-dummies.224894/">HP Washing for Dummies</a> and <a href="https://royals.ms/forum/threads/washing-for-mages.219628/">Washing for Mages</a> by Sylafia.<br>Icon: <a href="https://www.svgrepo.com/collection/hand-washing-vectors/">Hand Washing Vectors</a> by <a href="https://www.svgrepo.com/author/Arana%20Graphics/">Arana Graphics</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY</a>, recolored with a background added.</p>
 
 <script>
 {
