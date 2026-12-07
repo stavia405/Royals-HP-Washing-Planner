@@ -47,12 +47,13 @@ body:not(.guided) .gtips{display:none}
 .stop b{display:block;font:800 14px Nunito,sans-serif;color:var(--ink)}
 .stop.on{border-color:var(--or);background:color-mix(in srgb,var(--or) 12%,transparent)}
 .sl{display:flex;justify-content:space-between}.sl{display:flex;align-items:center;gap:10px;font:700 13px Nunito,sans-serif;color:var(--mute)}.sl input{flex:1;accent-color:var(--or);min-height:0;padding:0}
-.optpt{margin:10px 0 6px}.optrow{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font:600 15px "Nunito Sans",sans-serif;text-transform:none;letter-spacing:0;color:var(--ink)}
+.optpt{margin:10px 0 6px}.opth{margin:12px 0 2px;font:800 14px Nunito,sans-serif}.opth span{font-weight:600;color:var(--mute)}.optrow{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font:600 15px "Nunito Sans",sans-serif;text-transform:none;letter-spacing:0;color:var(--ink)}
 .optrow input{width:20px;height:20px;min-height:0;margin:0;accent-color:var(--or)}.optrow .ov{margin-left:auto;font-variant-numeric:tabular-nums}
 .gonly{display:none}body.guided .gonly{display:block}
 label.bad,body.guided label.adv.bad{border:2px solid var(--bad);border-radius:10px;padding:6px 8px;color:var(--bad)}
 label.bad input{border-color:var(--bad)}
 .lvwarn{border:2px solid var(--bad);border-radius:10px;padding:8px 10px;color:var(--bad);font-weight:700;font-size:14px;margin:0 0 10px}
+h3.grp{border-top:1px solid var(--line);padding-top:16px;margin-top:20px}
 </style></head><body>
 
 <style>
@@ -75,6 +76,7 @@ label.bad input{border-color:var(--bad)}
 #fnPrev{overflow-wrap:anywhere;min-width:0}
 .expbox .f>*{min-width:0}
 .grid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:24px;align-items:start}
+body.guided #gloss{margin-bottom:16px}
 @media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
 .panel h3{font-size:17px;margin:14px 0 8px}.panel h3:first-child{margin-top:0}
@@ -173,33 +175,43 @@ button:hover{border-color:var(--or)}
 <dt>INT reset</dt><dd>Once you no longer need the MP gains, APR your base INT back to 4 into your main stat.</dd>
 </dl></details>
 <div class="grid">
+<div class="lcol">
+<div class="optw"><button type="button" id="optBtn" class="optb">⚡ Find the best setup</button>
+<div class="panel optp" id="optBox" hidden><h3 style="margin:0 0 6px">Best setup by level for your HP goal</h3><p class="hint gonly" style="margin:0 0 8px">Each stop is a level you could reach your goal by, with the cheapest base INT target for it. Later costs fewer APRs. Your INT reset and INT gear levels stay as you set them, unless a stop comes before them.</p><div id="optUI"></div></div></div>
 <form class="panel" id="form" autocomplete="off">
 <p class="gnote">Dashed boxes are optional. The defaults work for most players.</p>
-<h3>Character</h3>
+<h3>Goal</h3>
 <div class="f">
 <label class="full">Class<select id="cls"></select></label>
 <label>HP goal<input id="goal" type="number" min="1" inputmode="numeric"></label>
 <label>By level<input id="tgt" type="number" min="1" max="200" inputmode="numeric"></label>
 <p class="hint full" style="margin:-4px 0 2px">For example 20,000 HP by level 180. The goal includes HP from your gear.</p>
+</div>
+<h3 class="grp">Your character now</h3>
+<div class="f">
 <label>Current level<input id="cur" type="number" min="1" max="200" inputmode="numeric"></label>
-<label>HP from HP gear<input id="eqhp" type="number" min="0" inputmode="numeric"><small class="gh">Add up the HP on the gear you'll wear. 0 if none.</small></label>
+<label>Base INT now<input id="int" type="number" min="4" inputmode="numeric"><small class="gh">Your INT with INT gear taken off. Every character starts at 4.</small></label>
 <label>HP now (gear off)<input id="hp" type="number" min="1" inputmode="numeric"><small class="gh">Take off any gear with HP or MP, then read your stat window.</small></label>
 <label>MP now (gear off)<input id="mp" type="number" min="1" inputmode="numeric"><small class="gh">Same as HP: gear off, read your stat window.</small></label>
+<label class="full">HP from HP gear<input id="eqhp" type="number" min="0" inputmode="numeric"><small class="gh">Add up the HP on the gear you'll wear. 0 if none.</small></label>
 </div>
-<h3 class="sh">INT and MP<span class="tipb" data-sec="int"></span></h3>
+<h3 class="sh grp">INT plan<span class="tipb" data-sec="int"></span></h3>
 <p class="lvwarn" id="lvWarn" hidden></p>
 <p class="hint" id="mageBox" hidden>Mages keep their INT: the planner raises base INT 5 a level (all AP into INT), counts INT gear the whole way and never resets INT. −MP +HP is counted at 20 MP, which needs MaxMP Increase at 0 (10 SP Resets).</p>
 <div class="f">
-<label>Base INT now<input id="int" type="number" min="4" inputmode="numeric"><small class="gh">Your INT with INT gear taken off. Every character starts at 4.</small></label>
-<label>Raise base INT to<input id="tint" type="number" min="4" inputmode="numeric"><small class="gh">How high to raise INT while leveling. More INT means more MP every level, but more APRs to reset later. The tips show the cheapest target.</small></label>
+<label class="full">Raise base INT to<input id="tint" type="number" min="4" inputmode="numeric"><small class="gh">How high to raise INT while leveling. More INT means more MP every level, but more APRs to reset later. The tips show the cheapest target.</small></label>
 <label>Wear INT gear until level<input id="gstop" type="number" min="1" max="200" inputmode="numeric"><small class="gh">INT gear only adds MP when you level up wearing it. After this level you switch to main-stat gear.</small></label>
 <label class="adv">Reset base INT to 4 at level<input id="ireset" type="number" min="0" max="201" inputmode="numeric" placeholder="never"><small class="gh">When you're done gaining MP, APR base INT back to 4 into your main stat (base INT − 4 APRs). Leave empty to reset right after your goal level.</small></label>
 <label class="adv">Maple Warrior<select id="mw"><option value="1">None</option><option value="1.05">MW 10 (+5%)</option><option value="1.1">MW 20 (+10%)</option></select><small class="gh">The sheet counts Maple Warrior's INT boost toward your MP gains.</small></label>
 <label class="adv">MW from level<input id="mwlv" type="number" min="1" max="200" inputmode="numeric"><small class="gh">The level you get Maple Warrior from.</small></label>
-<label class="adv">MP washing<select id="mwm"><option value="auto">Auto (cheapest)</option><option value="from">From a set level</option><option value="off">Off</option></select><small class="gh">Only needed if leveling MP isn't enough. Auto picks the latest start that still reaches the goal.</small></label>
-<label class="adv">MP wash from level<input id="mws" type="number" min="1" max="200" inputmode="numeric"><small class="gh">Only used when MP washing is set to From a set level.</small></label>
 </div>
-<p class="hint">Raising INT puts all level-up AP into INT (+5 a level, +5 more at 3rd and 4th job) until the target. MP washing puts all 5 AP into MP each level, then resets them out.</p>
+<p class="hint">Raising INT puts all level-up AP into INT (+5 a level, +5 more at 3rd and 4th job) until the target.</p>
+<h3 class="grp">MP washing</h3>
+<div class="f">
+<label class="adv">Mode<select id="mwm"><option value="auto">Auto (cheapest)</option><option value="from">From a set level</option><option value="off">Off</option></select><small class="gh">Only needed if leveling MP isn't enough. Auto picks the latest start that still reaches the goal.</small></label>
+<label class="adv">From level<input id="mws" type="number" min="1" max="200" inputmode="numeric"><small class="gh">Only used when MP washing is set to From a set level.</small></label>
+</div>
+<p class="hint">MP washing puts all 5 AP into MP each level, then resets them out.</p>
 <details class="sec" id="dGear"><summary><h3 class="sh">INT gear by level<span class="sum" id="gearSum"></span><span class="tipb" data-sec="gear"></span></h3></summary>
 <p class="hint" style="margin:0 0 6px">Per level, the best item you can equip in each slot counts (up to 4 rings; an overall counts against top + bottom). Example items from the sheet's Int Gear tab, replace with yours.</p>
 <div id="gear"></div>
@@ -223,8 +235,7 @@ button:hover{border-color:var(--or)}
 <label class="adv">APR price (millions of mesos)<input id="price" type="number" min="0" step="0.5" inputmode="decimal"><small class="gh">Check the current market price.</small></label>
 <p class="hint">Edit to the current market price.</p>
 </form>
-<div class="optw"><button type="button" id="optBtn" class="optb">⚡ Find the best setup</button>
-<div class="panel optp" id="optBox" hidden><h3 style="margin:0 0 6px">Best setup for your HP goal</h3><p class="hint gonly" style="margin:0 0 8px">Each stop is a level you could reach your goal by, from the earliest possible to 200, with the cheapest base INT target for it. Later usually costs fewer APRs. Your INT reset and INT gear levels stay as you set them, unless a stop comes before them.</p><div id="optUI"></div></div></div>
+</div>
 <div class="res" id="res"></div>
 </div></div></section>
 
@@ -291,6 +302,7 @@ const D={"HP":{"Night Lord":[50,64,78,92,106,120,134,148,162,176,198,220,242,264
 const CLS=Object.keys(D.wash);
 const SLOTS=["Hat","Face","Eye","Earring","Top","Bottom","Overall","Gloves","Shoes","Cape","Shield","Weapon","Belt","Pendant","Medal","Shoulder","Ring"];
 const EXGEAR=[["Green Bandana",14,10,"Hat"],["Single Earring",7,15,"Earring"],["Bathrobe for Women",16,20,"Overall"],["White Raccoon Mask",4,45,"Eye"],["Zakum Helmet",20,50,"Hat"],["Silver Deputy Star",5,50,"Pendant"],["Yellow Snowshoes",4,50,"Shoes"],["Crimsonheart Cloak",12,90,"Cape"]];
+const DEF={cls:"Hero",cur:10,tgt:200,hp:401,mp:114,goal:21000,eqhp:0,int:4,tint:20,gstop:135,ireset:135,mw:"1",mwlv:120,mwm:"auto",mws:120,j3:70,j4:120,water:true,elix:0,price:10,qs:[1,1,1,1,1,1,1,1,1],gear:EXGEAR};
 const EX={cls:"Hero",cur:1,tgt:200,hp:50,mp:5,goal:30000,eqhp:0,int:4,tint:20,gstop:135,ireset:135,mw:"1",mwlv:120,mwm:"auto",mws:120,j3:70,j4:120,water:true,elix:0,price:10,qs:[1,1,1,1,1,1,1,1,1],gear:EXGEAR};
 const $=id=>document.getElementById(id);
 const fmt=n=>Math.round(n).toLocaleString("en-US");
@@ -304,7 +316,18 @@ function readGear(){return [...document.querySelectorAll(".gi")].map(d=>{const f
 function put(s){ids.forEach(k=>$(k).value=s[k]??EX[k]??"");$("water").checked=!!s.water;D.assign.slice(0,9).forEach((q,i)=>$("q"+i).checked=!!(s.qs||[])[i]);gearRows(s.gear||EXGEAR)}
 function get(){const s={};ids.forEach(k=>s[k]=$(k).value);s.water=$("water").checked;s.qs=D.assign.slice(0,9).map((q,i)=>$("q"+i).checked?1:0);s.gear=readGear();return s}
 let saved=null;try{saved=JSON.parse(localStorage.getItem("hpwash")||"null")}catch(e){}
-put(saved||EX);
+const AUTO=["cur","hp","mp","int","goal","tgt"];
+let touched=new Set();try{const x=localStorage.getItem("hpwash_touched");if(x!==null)touched=new Set(JSON.parse(x));else if(saved)touched=new Set(AUTO)}catch(e){}
+function saveTouched(){try{localStorage.setItem("hpwash_touched",JSON.stringify([...touched]))}catch(e){}}
+function expAt(c,L,tint){const H=D.HP[c],M=D.MP[c],A=D.adv[c],B=D.bint[c];let hp=H[L-1],mp=M[L-1],b=4;
+  [[A.l1,A.g1,A.m1],[A.l2,A.g2,A.m2],[70,A.g3,A.m3],[120,A.g4,A.m4]].forEach(([l,g,m])=>{if(l<=L){hp+=g||0;mp+=m||0}});
+  for(let l=2;l<=L;l++){b=l<=6?B[l-1]:Math.min(c==="Magician"?9999:tint,b+5);mp+=Math.floor(b/10)}
+  return {hp:Math.round(hp),mp:Math.round(mp),int:c==="Magician"?Math.round(b):4}}
+function autofill(){const c=$("cls").value;
+  if(!touched.has("cur"))$("cur").value=DEF.cur;if(!touched.has("goal"))$("goal").value=DEF.goal;if(!touched.has("tgt"))$("tgt").value=DEF.tgt;
+  const L=Math.min(200,Math.max(1,parseInt($("cur").value)||1)),e=expAt(c,L,Math.max(4,parseFloat($("tint").value)||20));
+  if(!touched.has("hp"))$("hp").value=e.hp;if(!touched.has("mp"))$("mp").value=e.mp;if(!touched.has("int"))$("int").value=e.int}
+put(saved||DEF);autofill();
 const num=(v,d)=>{const x=parseFloat(v);return isFinite(x)?x:d};
 
 function gearAt(gear,L){
@@ -496,25 +519,21 @@ const ro=new ResizeObserver(drawChart);
 let hist=[],hi=-1,snapT=null;
 const updHist=()=>{$("undo").disabled=hi<=0;$("redo").disabled=hi>=hist.length-1};
 let optKey=null,optFr=[],optR0=null;
-const OPT_LAB={tgt:"HP goal by level",tint:"Raise base INT to",ireset:"Reset INT at level",gstop:"Keep INT gear on until level",mwm:"MP washing"};
+const OPT_LAB={tgt:"Goal level",tint:"Base INT target",ireset:"INT reset level",gstop:"INT gear off after level",mwm:"MP washing"};
 function optimize(r0){
   const cur=Math.min(200,Math.max(1,num(r0.cur,1)|0)),mage=r0.cls==="Magician",sint=Math.max(4,num(r0.int,4)),U=Math.min(200,Math.max(cur,num(r0.tgt,200)|0));
   const best=L=>{const cap=k=>{const v=num(r0[k],0);return v&&v>L?L:r0[k]};const mk=T=>Object.assign({},r0,{tgt:L,tint:T,mwm:"auto"},mage?{}:{ireset:cap("ireset"),gstop:cap("gstop")});let b=null;const ev=T=>{const x=plan(mk(T),true);if(x.short===0&&(!b||x.resets<b.cost))b={L,T,cost:x.resets}};
     if(mage)ev(sint);else{for(let T=sint;T<=250;T+=5)ev(T);if(b){const c=b.T;for(let T=Math.max(sint,c-4);T<=c+4;T++)ev(T)}}return b};
-  let E=null;for(let L=Math.max(cur+1,10);L<=200;L++){if(best(L)){E=L;break}}
-  if(E===null)return [];
-  const lv=new Set([E,200]);if(U>=E)lv.add(U);
-  const r5=x=>Math.min(200,Math.max(E,Math.round(x/5)*5));
-  for(let k=1;lv.size<5&&k<12;k++){const gaps=[...lv].sort((a,b)=>a-b);let gi=0,gw=0;for(let q=1;q<gaps.length;q++)if(gaps[q]-gaps[q-1]>gw){gw=gaps[q]-gaps[q-1];gi=q}if(gw<10)break;lv.add(r5((gaps[gi]+gaps[gi-1])/2))}
-  return [...lv].sort((a,b)=>a-b).map(best).filter(Boolean)}
+  return [160,170,180,190,200].filter(L=>L>cur).map(best).filter(Boolean)}
 let optI=0;
 function optChanges(p){const ch={mwm:"auto"};if(optR0.cls!=="Magician"){ch.tint=p.T;if(num(optR0.gstop,0)>p.L)ch.gstop=p.L;if(num(optR0.ireset,0)>p.L)ch.ireset=p.L}return Object.keys(ch).filter(k=>String(optR0[k])!==String(ch[k])).map(k=>[k,ch[k]])}
 function optBuild(i){const n=optFr.length;
-  $("optUI").innerHTML=`${n>1?`<input type="range" id="optR" min="0" max="${n-1}" step="1" value="${i}" aria-label="Earliest to cheapest"><div class="stops" style="--n:${n}">${optFr.map((p,k)=>`<button type="button" class="stop" data-i="${k}"><b>lv ${p.L}</b>${fmt(p.cost)} APRs</button>`).join("")}</div><div class="sl"><span>Earliest</span><span>Cheapest</span></div>`:""}<div id="optBody"></div>`;optShow(i)}
+  $("optUI").innerHTML=`${n>1?`<input type="range" id="optR" min="0" max="${n-1}" step="1" value="${i}" aria-label="Goal level"><div class="stops" style="--n:${n}">${optFr.map((p,k)=>`<button type="button" class="stop" data-i="${k}"><b>lv ${p.L}</b>${fmt(p.cost)} APRs</button>`).join("")}</div><div class="sl"><span>Sooner</span><span>Cheaper</span></div>`:""}<div id="optBody"></div>`;optShow(i)}
 function optShow(i){optI=i;const p=optFr[i],rows=optChanges(p),mine=String(p.L)===String(optR0.tgt);
   document.querySelectorAll("#optUI .stop").forEach(b=>b.classList.toggle("on",+b.dataset.i===i));const r=$("optR");if(r&&+r.value!==i)r.value=i;
   const fmtv=(k,v)=>k==="mwm"?({auto:"Auto",off:"Off",from:"From a set level"}[v]||v):v;
   $("optBody").innerHTML=`<p class="optpt"><b>${fmt(p.cost)} APRs</b> to reach ${fmt(num(optR0.goal,0))} HP by <b>level ${p.L}</b>${mine?" (your goal level)":""}${optR0.cls!=="Magician"?`, raising base INT to <b>${p.T}</b>`:""}.</p>
+  ${rows.length||!mine?`<p class="opth">Suggested changes <span>(untick to keep yours)</span></p>`:""}
   ${!mine?`<label class="optrow"><input type="checkbox" checked disabled> ${OPT_LAB.tgt}<span class="ov">${esc(optR0.tgt)} → <b>${p.L}</b></span></label>`:""}
   ${rows.map(([k,v])=>`<label class="optrow"><input type="checkbox" data-k="${k}" data-v="${v}" checked> ${OPT_LAB[k]}<span class="ov">${esc(fmtv(k,optR0[k]))} → <b>${esc(fmtv(k,v))}</b></span></label>`).join("")}
   ${!rows.length&&mine?`<p class="hint">Your setup is already the cheapest for this level.</p>`:""}
@@ -528,7 +547,7 @@ function optTotal(){const el=$("optTot");if(!el)return;const now=plan(optR0,true
 $("optBtn").addEventListener("click",()=>{const box=$("optBox");if(!box.hidden){box.hidden=true;return}
   box.hidden=false;$("optUI").innerHTML='<p class="hint">Searching levels and INT targets…</p>';
   setTimeout(()=>{optR0=get();optKey=JSON.stringify(optR0);optFr=optimize(optR0);
-    if(!optFr.length){$("optUI").innerHTML=`<p class="hint">No setup reaches ${fmt(num(optR0.goal,0))} HP by level 200. Try a lower goal, or add INT gear or quests.</p><button type="button" id="optX">Close</button>`;return}
+    if(!optFr.length){$("optUI").innerHTML=`<p class="hint">No setup reaches ${fmt(num(optR0.goal,0))} HP by levels 160–200. Try a lower goal, or add INT gear or quests.</p><button type="button" id="optX">Close</button>`;return}
     const tg=num(optR0.tgt,200);let k=optFr.findIndex(p=>p.L===tg);if(k<0)k=optFr.findIndex(p=>p.L>tg);if(k<0)k=optFr.length-1;optBuild(k)},30)});
 $("optUI").addEventListener("input",e=>{if(e.target.id==="optR")optShow(+e.target.value);else if(e.target.dataset.k)optTotal()});
 $("optUI").addEventListener("click",e=>{const st=e.target.closest(".stop");if(st){optShow(+st.dataset.i);return}
@@ -539,12 +558,12 @@ const snapLater=()=>{clearTimeout(snapT);snapT=setTimeout(snap,500)};
 function go(d){snap();const n=hi+d;if(n<0||n>=hist.length)return;hi=n;put(JSON.parse(hist[hi]));render();updHist()}
 $("undo").addEventListener("click",()=>go(-1));
 $("redo").addEventListener("click",()=>go(1));
-$("form").addEventListener("input",()=>{render();snapLater()});
-$("form").addEventListener("change",()=>{render();snapLater()});
+$("form").addEventListener("input",e=>{if(AUTO.includes(e.target.id)){touched.add(e.target.id);saveTouched()}autofill();render();snapLater()});
+$("form").addEventListener("change",e=>{if(e.target.id==="cls")autofill();render();snapLater()});
 $("form").addEventListener("submit",e=>e.preventDefault());
 $("gear").addEventListener("click",e=>{const d=e.target.closest("[data-del]");if(!d)return;const g=readGear();g.splice(+d.dataset.del,1);gearRows(g);render();snap()});
 $("addg").addEventListener("click",()=>{const g=readGear();g.push(["",0,1,"Hat"]);gearRows(g);render();snap()});
-$("reset").addEventListener("click",()=>{snap();put(EX);render();snap()});
+$("reset").addEventListener("click",()=>{snap();touched.clear();saveTouched();put(DEF);autofill();render();snap()});
 // export / import
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 const clean=n=>(n||"").trim().replace(/[^A-Za-z0-9_-]/g,"")||"character";
@@ -558,13 +577,13 @@ $("charName").value=ls.get("hpwash_name")||"";
 const setMode=m=>{document.body.classList.toggle("guided",m==="guided");$("mGuided").setAttribute("aria-pressed",m==="guided");$("mExpert").setAttribute("aria-pressed",m!=="guided");ls.set("hpwash_mode",m);if(typeof drawChart==="function")drawChart()};
 setMode(ls.get("hpwash_mode")||"guided");
 $("mGuided").addEventListener("click",()=>setMode("guided"));$("mExpert").addEventListener("click",()=>setMode("expert"));
-$("exBtn").addEventListener("click",()=>{snap();put(EX);render();snap();$("form").scrollIntoView({behavior:"smooth"})});
+$("exBtn").addEventListener("click",()=>{snap();["cur","hp","mp","int","goal","tgt"].forEach(k=>touched.add(k));saveTouched();put(EX);render();snap();$("form").scrollIntoView({behavior:"smooth"})});
 $("expBtn").addEventListener("click",()=>{const b=$("expBox");b.hidden=!b.hidden;$("impBox").hidden=true;updFn();if(!b.hidden)$("charName").focus()});
 $("xBtn").addEventListener("click",()=>{$("expBox").hidden=true});
 $("charName").addEventListener("input",()=>{ls.set("hpwash_name",$("charName").value.trim());updFn()});
 $("dlBtn").addEventListener("click",()=>{const f=fname();try{const u=URL.createObjectURL(new Blob([payload()],{type:"application/json"}));const a=document.createElement("a");a.href=u;a.download=f;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);done(`Saved ${f}. If no file appeared, use Copy JSON.`)}catch(e){$("expMsg").textContent="Download isn't allowed here. Use Copy JSON instead."}});
 $("cpBtn").addEventListener("click",async()=>{const f=fname();try{await navigator.clipboard.writeText(payload());done(`Copied the setup (${f}). Paste it into a .json file to keep it.`)}catch(e){$("expMsg").textContent="Copy was blocked by the browser."}});
-const loadSetup=(txt,name)=>{let o;try{o=JSON.parse(txt)}catch(e){return "That isn't valid JSON."}const s=o&&(o.setup||o);if(!s||!s.cls||!D.wash[s.cls])return "That isn't a setup exported from this planner.";snap();put(Object.assign({},EX,s));if(o.character){$("charName").value=o.character;ls.set("hpwash_name",o.character)}if(o.mode)setMode(o.mode);render();snap();return `Loaded ${name}.`};
+const loadSetup=(txt,name)=>{let o;try{o=JSON.parse(txt)}catch(e){return "That isn't valid JSON."}const s=o&&(o.setup||o);if(!s||!s.cls||!D.wash[s.cls])return "That isn't a setup exported from this planner.";snap();AUTO.forEach(k=>touched.add(k));saveTouched();put(Object.assign({},DEF,s));if(o.character){$("charName").value=o.character;ls.set("hpwash_name",o.character)}if(o.mode)setMode(o.mode);render();snap();return `Loaded ${name}.`};
 $("impBtn").addEventListener("click",()=>{const b=$("impBox");b.hidden=!b.hidden;if(!b.hidden){$("expBox").hidden=true;$("impMsg").textContent="Loads a setup you exported from this planner. Undo brings your previous setup back."}});
 $("ixBtn").addEventListener("click",()=>{$("impBox").hidden=true});
 $("pickBtn").addEventListener("click",()=>$("impFile").click());
