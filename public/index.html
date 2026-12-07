@@ -324,7 +324,7 @@ function expAt(c,L,tint){const H=D.HP[c],M=D.MP[c],A=D.adv[c],B=D.bint[c];let hp
   for(let l=2;l<=L;l++){b=l<=6?B[l-1]:Math.min(c==="Magician"?9999:tint,b+5);mp+=Math.floor(b/10)}
   return {hp:Math.round(hp),mp:Math.round(mp),int:c==="Magician"?Math.round(b):4}}
 function autofill(){const c=$("cls").value;
-  if(!touched.has("cur"))$("cur").value=DEF.cur;if(!touched.has("goal"))$("goal").value=DEF.goal;if(!touched.has("tgt"))$("tgt").value=DEF.tgt;
+  if(!touched.has("cur"))$("cur").value=DEF.cur;if(!touched.has("goal"))$("goal").value=c==="Magician"?7500:DEF.goal;if(!touched.has("tgt"))$("tgt").value=DEF.tgt;
   const L=Math.min(200,Math.max(1,parseInt($("cur").value)||1)),e=expAt(c,L,Math.max(4,parseFloat($("tint").value)||20));
   if(!touched.has("hp"))$("hp").value=e.hp;if(!touched.has("mp"))$("mp").value=e.mp;if(!touched.has("int"))$("int").value=e.int}
 put(saved||DEF);autofill();
